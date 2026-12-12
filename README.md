@@ -71,3 +71,7 @@ bin/rubocop
 - 円形タイマーの開始・リセットと経過表示は `app/javascript/controllers/timer_controller.js` が担当する。
 - 入力エラーはフォーム上部のサマリーと各項目の下に表示する。
 - 認証は未実装（同一ネットワークまたは Tailscale の tailnet 内からの試用を想定）。
+
+## ライセンス
+
+MIT License。[LICENSE](LICENSE) を参照してください。
