@@ -27,4 +27,12 @@ module ApplicationHelper
     ratio = number_with_precision(recipe.ratio, precision: 1, strip_insignificant_zeros: true)
     "1 : #{ratio}"
   end
+
+  # 一覧カード用。未使用のレシピはその旨を返す。
+  def last_brewed_label(recipe)
+    return "未使用" if recipe.last_brewed_at.blank?
+    return "たった今使用" if recipe.last_brewed_at > 1.minute.ago
+
+    "#{time_ago_in_words(recipe.last_brewed_at)}前に使用"
+  end
 end

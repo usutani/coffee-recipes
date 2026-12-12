@@ -163,4 +163,70 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to recipes_path
   end
+
+  test "records the last brewed time when the timer starts" do
+    recipe = recipes(:standard)
+    assert_nil recipe.last_brewed_at
+
+    post brew_recipe_path(recipe)
+
+    assert_response :no_content
+    assert_not_nil recipe.reload.last_brewed_at
+  end
+
+  test "exposes the brew endpoint on the timer" do
+    recipe = recipes(:standard)
+
+    get recipe_path(recipe)
+
+    assert_select "section.brew[data-timer-brew-url-value='#{brew_recipe_path(recipe)}']"
+  end
+
+  test "orders recipes by the most recent use" do
+    standard = recipes(:standard)
+    standard.update_column(:last_brewed_at, 2.hours.ago)
+    unused = create_recipe("未使用レシピ", created_at: 1.day.ago)
+
+    get recipes_path
+
+    titles = css_select(".recipe-card__title").map { |node| node.text.strip }
+    assert_equal [ standard.name, unused.name ], titles
+  end
+
+  test "orders a newly created recipe before older ones" do
+    standard = recipes(:standard)
+    standard.update_column(:last_brewed_at, 2.hours.ago)
+    fresh = create_recipe("追加したばかり", created_at: Time.current)
+
+    get recipes_path
+
+    titles = css_select(".recipe-card__title").map { |node| node.text.strip }
+    assert_equal [ fresh.name, standard.name ], titles
+  end
+
+  test "labels how long ago each recipe was brewed" do
+    standard = recipes(:standard)
+    standard.update_column(:last_brewed_at, 3.days.ago)
+    create_recipe("未使用レシピ")
+    create_recipe("いま淹れたレシピ").update_column(:last_brewed_at, Time.current)
+
+    get recipes_path
+
+    labels = css_select(".recipe-card__meta").map { |node| node.text.strip }
+    assert_includes labels, "3日前に使用"
+    assert_includes labels, "未使用"
+    assert_includes labels, "たった今使用"
+  end
+
+  private
+
+  def create_recipe(name, created_at: Time.current)
+    Recipe.create!(
+      name: name,
+      coffee_grams: 10,
+      created_at: created_at,
+      updated_at: created_at,
+      pours_attributes: { "0" => { minutes: "0", seconds: "30", water_grams: "100" } }
+    )
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_020100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_141053) do
   create_table "pours", force: :cascade do |t|
     t.integer "recipe_id", null: false
     t.integer "time_seconds", default: 0, null: false
@@ -28,6 +28,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_020100) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "last_brewed_at"
+    t.index ["last_brewed_at"], name: "index_recipes_on_last_brewed_at"
   end
 
   add_foreign_key "pours", "recipes"

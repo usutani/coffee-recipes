@@ -70,6 +70,8 @@ bin/rubocop
 - `Recipe` が `Pour` を複数持つ。投入順は `time_seconds` で並ぶ。
 - 投入行の追加・削除は `app/javascript/controllers/nested_form_controller.js` が担当する。
 - 円形タイマーの開始・リセットと経過表示は `app/javascript/controllers/timer_controller.js` が担当する。
+- 一覧の並び順は `Recipe.recently_used_first`。最終使用日時の降順で、未使用は作成日時を基準にする。
+- タイマー開始時に `POST /recipes/:id/brew` で最終使用日時を記録し、カードに「3日前に使用」と表示する。
 - 入力エラーはフォーム上部のサマリーと各項目の下に表示する。
 - 認証は未実装（同一ネットワークまたは Tailscale の tailnet 内からの試用を想定）。
 

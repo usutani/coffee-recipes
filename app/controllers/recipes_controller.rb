@@ -1,8 +1,8 @@
 class RecipesController < ApplicationController
-  before_action :set_recipe, only: %i[show edit update destroy]
+  before_action :set_recipe, only: %i[show edit update destroy brew]
 
   def index
-    @recipes = Recipe.includes(:pours).order(created_at: :desc)
+    @recipes = Recipe.includes(:pours).recently_used_first
   end
 
   def new
@@ -35,6 +35,13 @@ class RecipesController < ApplicationController
   def destroy
     @recipe.destroy
     redirect_to recipes_path, notice: "レシピを削除しました。"
+  end
+
+  # タイマー開始時に呼ばれ、一覧の並び順に使う最終使用日時を記録する。
+  def brew
+    @recipe.update_column(:last_brewed_at, Time.current)
+
+    head :no_content
   end
 
   private

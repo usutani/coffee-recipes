@@ -4,12 +4,13 @@ import { Controller } from "@hotwired/stimulus"
 // 1つのボタンで開始とリセットを切り替える。
 export default class extends Controller {
   static targets = ["display", "progress", "statusText", "statusNote", "button", "pour", "tick"]
-  static values = { duration: Number, countdown: { type: Number, default: 3 } }
+  static values = { duration: Number, countdown: { type: Number, default: 3 }, brewUrl: String }
 
   connect() {
     this.running = false
     this.completed = false
     this.counting = false
+    this.brewMarked = false
     this.frame = null
     this.elapsed = 0
     this.startedAt = null
@@ -43,6 +44,7 @@ export default class extends Controller {
     // カウントダウン終了と0:00が同じ時刻になるようにする。
     this.startedAt = Date.now() + preRollSeconds * 1000
     this.counting = preRollSeconds > 0
+    this.brewMarked = false
     this.running = true
     this.completed = false
     this.element.classList.remove("brew--complete")
@@ -83,6 +85,7 @@ export default class extends Controller {
     this.running = false
     this.completed = false
     this.counting = false
+    this.brewMarked = false
     this.cancelFrame()
     this.elapsed = 0
 
@@ -109,6 +112,7 @@ export default class extends Controller {
     }
 
     this.stopCountdown()
+    this.markBrewed()
 
     const elapsed = Math.min((now - this.startedAt) / 1000, this.durationValue)
     this.elapsed = elapsed
@@ -140,6 +144,27 @@ export default class extends Controller {
 
     this.counting = false
     this.element.classList.remove("brew--countdown")
+  }
+
+  // カウントダウンを抜けて実際に淹れ始めた時点で、最終使用日時を記録する。
+  // 記録に失敗してもタイマーの動作は妨げない。
+  markBrewed() {
+    if (this.brewMarked || !this.brewUrlValue) return
+
+    this.brewMarked = true
+
+    fetch(this.brewUrlValue, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "X-CSRF-Token": this.csrfToken(),
+        "Accept": "text/plain"
+      }
+    }).catch(() => {})
+  }
+
+  csrfToken() {
+    return document.querySelector("meta[name='csrf-token']")?.content || ""
   }
 
   renderProgress(elapsed) {

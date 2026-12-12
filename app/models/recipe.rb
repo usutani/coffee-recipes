@@ -1,6 +1,12 @@
 class Recipe < ApplicationRecord
   has_many :pours, -> { order(:time_seconds, :id) }, dependent: :destroy, inverse_of: :recipe
 
+  # 最近ドリップしたレシピを先頭にする。未使用のレシピは作成日時を基準にするため、
+  # 追加したばかりのレシピが一覧の末尾に埋もれない。
+  scope :recently_used_first, -> {
+    order(Arel.sql("COALESCE(last_brewed_at, created_at) DESC"), id: :desc)
+  }
+
   accepts_nested_attributes_for :pours,
     allow_destroy: true,
     reject_if: :all_blank_pour?

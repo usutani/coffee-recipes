@@ -19,7 +19,8 @@
 
 <section class="brew"
          data-controller="timer"
-         data-timer-duration-value="<%= @recipe.last_pour_time_seconds %>">
+         data-timer-duration-value="<%= @recipe.last_pour_time_seconds %>"
+         data-timer-brew-url-value="<%= brew_recipe_path(@recipe) %>">
   <%= render "timer", recipe: @recipe %>
 
   <div class="brew__card">
