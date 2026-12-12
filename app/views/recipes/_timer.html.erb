@@ -36,8 +36,9 @@
     <div class="timer__center">
       <p class="timer__elapsed" data-timer-target="display">0:00</p>
       <p class="timer__total">/ <%= timer_clock(duration) %></p>
-      <p class="timer__status" data-timer-target="status" aria-live="polite">
-        <%= duration.positive? ? "開始を押すとスタートします" : "すべての投入が0秒です" %>
+      <p class="timer__status" aria-live="polite">
+        <span data-timer-target="statusText"><%= duration.positive? ? "開始を押すとスタートします" : "すべての投入が0秒です" %></span>
+        <span class="timer__status-note" data-timer-target="statusNote" hidden>お湯が落ちきるまで待ちましょう</span>
       </p>
     </div>
   </div>

@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // 円形タイマー。最終投入時刻を一周分として経過を表示し、
 // 1つのボタンで開始とリセットを切り替える。
 export default class extends Controller {
-  static targets = ["display", "progress", "status", "button", "pour", "tick"]
+  static targets = ["display", "progress", "statusText", "statusNote", "button", "pour", "tick"]
   static values = { duration: Number }
 
   connect() {
@@ -12,7 +12,7 @@ export default class extends Controller {
     this.frame = null
     this.elapsed = 0
     this.gaugeLength = parseFloat(this.progressTarget.getAttribute("stroke-dasharray"))
-    this.defaultStatus = this.statusTarget.textContent.trim()
+    this.defaultStatus = this.statusTextTarget.textContent.trim()
 
     this.reset()
   }
@@ -38,6 +38,7 @@ export default class extends Controller {
     this.running = true
     this.completed = false
     this.element.classList.remove("brew--complete")
+    this.statusNoteTarget.hidden = true
     this.showResetButton()
 
     this.update()
@@ -65,7 +66,8 @@ export default class extends Controller {
     this.element.classList.add("brew--complete")
     this.renderProgress(this.durationValue)
     this.renderSchedule(this.durationValue)
-    this.statusTarget.textContent = this.completionStatus()
+    this.statusTextTarget.textContent = this.completionStatus()
+    this.statusNoteTarget.hidden = false
     this.showResetButton()
   }
 
@@ -83,7 +85,8 @@ export default class extends Controller {
 
     this.renderProgress(0)
     this.clearSchedule()
-    this.statusTarget.textContent = this.durationValue > 0
+    this.statusNoteTarget.hidden = true
+    this.statusTextTarget.textContent = this.durationValue > 0
       ? this.defaultStatus
       : "すべての投入が0秒です"
   }
@@ -135,10 +138,10 @@ export default class extends Controller {
   renderStatus(currentIndex) {
     if (currentIndex >= 0) {
       const row = this.pourTargets[currentIndex]
-      this.statusTarget.textContent = `${currentIndex + 1}投目 ${this.formatGrams(row.dataset.waterGrams)} を投入`
+      this.statusTextTarget.textContent = `${currentIndex + 1}投目 ${this.formatGrams(row.dataset.waterGrams)} を投入`
     } else if (this.pourTargets.length > 0) {
       const first = this.pourTargets[0]
-      this.statusTarget.textContent = `最初の投入 ${this.formatClock(Number(first.dataset.timeSeconds))} ・ ${this.formatGrams(first.dataset.waterGrams)}`
+      this.statusTextTarget.textContent = `最初の投入 ${this.formatClock(Number(first.dataset.timeSeconds))} ・ ${this.formatGrams(first.dataset.waterGrams)}`
     }
   }
 
@@ -146,9 +149,9 @@ export default class extends Controller {
     const lastIndex = this.pourTargets.length - 1
     const finalPour = this.pourTargets[lastIndex]
 
-    if (!finalPour) return "抽出完了"
+    if (!finalPour) return "投入完了"
 
-    return `${lastIndex + 1}投目 ${this.formatGrams(finalPour.dataset.waterGrams)} で抽出完了`
+    return `${lastIndex + 1}投目 ${this.formatGrams(finalPour.dataset.waterGrams)} で投入完了`
   }
 
   clearSchedule() {
