@@ -7,6 +7,8 @@
 - スタイルシートは BEM で記述
 - 37signals の Campfire / Writebook / Fizzy のような、ビルド不要でシンプルな構成
 
+要件は [docs/requirements.md](docs/requirements.md) にまとめています。
+
 ## フェーズ1の実装範囲
 
 - レシピの一覧表示・登録・編集・削除
