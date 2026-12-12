@@ -11,7 +11,7 @@ export default class extends Controller {
     this.completed = false
     this.frame = null
     this.elapsed = 0
-    this.circumference = parseFloat(this.progressTarget.getAttribute("stroke-dasharray"))
+    this.gaugeLength = parseFloat(this.progressTarget.getAttribute("stroke-dasharray"))
     this.defaultStatus = this.statusTarget.textContent.trim()
 
     this.reset()
@@ -65,7 +65,7 @@ export default class extends Controller {
     this.element.classList.add("brew--complete")
     this.renderProgress(this.durationValue)
     this.renderSchedule(this.durationValue)
-    this.statusTarget.textContent = "抽出完了"
+    this.statusTarget.textContent = this.completionStatus()
     this.showResetButton()
   }
 
@@ -109,28 +109,25 @@ export default class extends Controller {
       ? Math.min(elapsed / this.durationValue, 1)
       : 0
 
-    this.progressTarget.style.strokeDashoffset = `${this.circumference * (1 - ratio)}`
+    this.progressTarget.style.strokeDashoffset = `${this.gaugeLength * (1 - ratio)}`
   }
 
   renderSchedule(elapsed) {
     let currentIndex = -1
 
     this.pourTargets.forEach((row, index) => {
-      const time = Number(row.dataset.timeSeconds)
-      const reached = elapsed >= time
+      if (elapsed >= Number(row.dataset.timeSeconds)) currentIndex = index
+    })
 
-      if (reached) currentIndex = index
+    this.pourTargets.forEach((row, index) => {
+      const reached = elapsed >= Number(row.dataset.timeSeconds)
 
-      row.classList.toggle("is-complete", reached && index < currentIndex)
-      row.classList.toggle("is-current", false)
+      row.classList.toggle("is-complete", index < currentIndex)
+      row.classList.toggle("is-current", index === currentIndex)
 
       const tick = this.tickTargets[index]
       if (tick) tick.classList.toggle("timer__tick--reached", reached)
     })
-
-    if (currentIndex >= 0) {
-      this.pourTargets[currentIndex].classList.add("is-current")
-    }
 
     return currentIndex
   }
@@ -143,6 +140,15 @@ export default class extends Controller {
       const first = this.pourTargets[0]
       this.statusTarget.textContent = `最初の投入 ${this.formatClock(Number(first.dataset.timeSeconds))} ・ ${this.formatGrams(first.dataset.waterGrams)}`
     }
+  }
+
+  completionStatus() {
+    const lastIndex = this.pourTargets.length - 1
+    const finalPour = this.pourTargets[lastIndex]
+
+    if (!finalPour) return "抽出完了"
+
+    return `${lastIndex + 1}投目 ${this.formatGrams(finalPour.dataset.waterGrams)} で抽出完了`
   }
 
   clearSchedule() {

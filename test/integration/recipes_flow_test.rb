@@ -29,6 +29,11 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     assert_select ".timer__total", text: "/ 1:30"
     assert_select ".timer__tick", count: recipe.pours.count
     assert_select ".pour-schedule__item", count: recipe.pours.count
+
+    tick_angles = css_select(".timer__tick").map do |tick|
+      tick["transform"][/rotate\(([-\d.]+)/, 1].to_f % 360
+    end
+    assert_equal recipe.pours.count, tick_angles.uniq.size, "各投入の区切り線が重ならない"
     assert_select ".pour-schedule__item:first-child .pour-schedule__time", text: "0:00"
     assert_select ".pour-schedule__item:last-child .pour-schedule__time", text: "1:30"
     assert_select ".pour-schedule__item:last-child .pour-schedule__water", text: "300g"
