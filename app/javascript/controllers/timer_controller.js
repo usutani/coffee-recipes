@@ -4,13 +4,15 @@ import { Controller } from "@hotwired/stimulus"
 // 1つのボタンで開始とリセットを切り替える。
 export default class extends Controller {
   static targets = ["display", "progress", "statusText", "statusNote", "button", "pour", "tick"]
-  static values = { duration: Number }
+  static values = { duration: Number, countdown: { type: Number, default: 3 } }
 
   connect() {
     this.running = false
     this.completed = false
+    this.counting = false
     this.frame = null
     this.elapsed = 0
+    this.startedAt = null
     this.gaugeLength = parseFloat(this.progressTarget.getAttribute("stroke-dasharray"))
     this.defaultStatus = this.statusTextTarget.textContent.trim()
 
@@ -34,7 +36,13 @@ export default class extends Controller {
   start() {
     if (this.running || this.durationValue <= 0) return
 
-    this.startedAt = Date.now()
+    // 最初の投入が0秒だと、押した瞬間に注ぎ始めることになる。
+    // ケトルを持つ余裕を作るため、その場合だけカウントダウンを挿む。
+    const preRollSeconds = this.needsCountdown() ? this.countdownValue : 0
+
+    // カウントダウン終了と0:00が同じ時刻になるようにする。
+    this.startedAt = Date.now() + preRollSeconds * 1000
+    this.counting = preRollSeconds > 0
     this.running = true
     this.completed = false
     this.element.classList.remove("brew--complete")
@@ -74,10 +82,11 @@ export default class extends Controller {
   reset() {
     this.running = false
     this.completed = false
+    this.counting = false
     this.cancelFrame()
     this.elapsed = 0
 
-    this.element.classList.remove("brew--complete")
+    this.element.classList.remove("brew--complete", "brew--countdown")
     this.buttonTarget.disabled = this.durationValue <= 0
     this.buttonTarget.textContent = "開始"
     this.buttonTarget.classList.add("button--primary")
@@ -92,7 +101,16 @@ export default class extends Controller {
   }
 
   update() {
-    const elapsed = Math.min((Date.now() - this.startedAt) / 1000, this.durationValue)
+    const now = Date.now()
+
+    if (now < this.startedAt) {
+      this.renderCountdown(this.startedAt - now)
+      return
+    }
+
+    this.stopCountdown()
+
+    const elapsed = Math.min((now - this.startedAt) / 1000, this.durationValue)
     this.elapsed = elapsed
 
     this.renderProgress(elapsed)
@@ -103,6 +121,25 @@ export default class extends Controller {
     } else {
       this.renderStatus(currentIndex)
     }
+  }
+
+  needsCountdown() {
+    const first = this.pourTargets[0]
+
+    return Boolean(first) && Number(first.dataset.timeSeconds) === 0
+  }
+
+  renderCountdown(remainingMilliseconds) {
+    this.element.classList.add("brew--countdown")
+    this.displayTarget.textContent = String(Math.ceil(remainingMilliseconds / 1000))
+    this.statusTextTarget.textContent = "まもなく開始"
+  }
+
+  stopCountdown() {
+    if (!this.counting) return
+
+    this.counting = false
+    this.element.classList.remove("brew--countdown")
   }
 
   renderProgress(elapsed) {

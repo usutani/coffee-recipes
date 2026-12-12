@@ -917,6 +917,14 @@ a:hover {
   color: var(--color-accent);
 }
 
+.brew--countdown .timer__elapsed {
+  font-size: clamp(3.2rem, 14vw, 5rem);
+}
+
+.brew--countdown .timer__total {
+  visibility: hidden;
+}
+
 .timer__center {
   position: absolute;
   inset: 0;
