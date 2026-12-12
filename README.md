@@ -37,6 +37,25 @@ bin/dev -b 0.0.0.0
 ```
 
 同じネットワークの PC やスマートフォンからは `http://<開発PCのIPアドレス>:3000` で参照できます。
+Omarchy の既定 UFW は incoming を全拒否しているため、初回のみ
+`sudo ufw allow from <LANのサブネット> to any port 3000 proto tcp` が必要です。
+
+## スマートフォンからの参照（Tailscale）
+
+自宅 LAN の IP は DHCP で変わるため、Tailscale の固定 IP を使うと URL が安定します。
+ホスト側で 3000 番を Tailscale インターフェースにだけ開放します（初回のみ。設定は再起動後も保持されます）。
+
+```bash
+sudo ufw allow in on tailscale0 to any port 3000 proto tcp
+```
+
+スマートフォンで Tailscale を接続し、`http://<Tailscale IP>:3000` を開きます。IP は
+`tailscale ip -4` で確認できます（例: `http://100.x.y.z:3000`）。Safari の
+「ホーム画面に追加」でアイコン化しておくと、IP の入力が要りません。
+
+Tailscale IP はノードに固定され、DHCP のように変わりません。IP アドレスは開発環境では
+自動的に許可されるため、`config.hosts` の追加は不要です。自宅では LAN 経由の直接接続に
+なるので、速度も落ちません。
 
 ## テスト
 
@@ -51,4 +70,4 @@ bin/rubocop
 - 投入行の追加・削除は `app/javascript/controllers/nested_form_controller.js` が担当する。
 - 円形タイマーの開始・リセットと経過表示は `app/javascript/controllers/timer_controller.js` が担当する。
 - 入力エラーはフォーム上部のサマリーと各項目の下に表示する。
-- 認証は未実装（同一ネットワークからの試用を想定）。
+- 認証は未実装（同一ネットワークまたは Tailscale の tailnet 内からの試用を想定）。
