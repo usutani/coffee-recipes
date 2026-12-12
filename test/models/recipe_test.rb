@@ -35,7 +35,7 @@ class RecipeTest < ActiveSupport::TestCase
     recipe = Recipe.new(
       name: "テスト",
       coffee_grams: 12,
-      water_grams: 300,
+      water_grams: 170,
       pours_attributes: {
         "0" => { minutes: "1", seconds: "10", water_grams: "170" }
       }
@@ -52,7 +52,7 @@ class RecipeTest < ActiveSupport::TestCase
     recipe = Recipe.new(
       name: "テスト",
       coffee_grams: 12,
-      water_grams: 300,
+      water_grams: 40,
       pours_attributes: {
         "0" => { minutes: "", seconds: "", water_grams: "40" }
       }
@@ -66,7 +66,7 @@ class RecipeTest < ActiveSupport::TestCase
     recipe = Recipe.new(
       name: "テスト",
       coffee_grams: 12,
-      water_grams: 300,
+      water_grams: 105,
       pours_attributes: {
         "0" => { minutes: "", seconds: "", water_grams: "" },
         "1" => { minutes: "0", seconds: "30", water_grams: "105" }
@@ -103,7 +103,47 @@ class RecipeTest < ActiveSupport::TestCase
     )
 
     assert_not Pour.exists?(pour.id)
-    assert_equal 1, recipe.pours.reload.count
+    assert_equal 2, recipe.pours.reload.count
+  end
+
+  test "requires the total water to match the final pour" do
+    recipe = recipes(:standard)
+    recipe.water_grams = 320
+
+    assert_not recipe.valid?
+    assert_match "最終投入の累計（300g）", recipe.errors.full_messages_for(:water_grams).to_sentence
+  end
+
+  test "uses the pour with the latest time as the final pour" do
+    recipe = Recipe.new(
+      name: "テスト",
+      coffee_grams: 12,
+      water_grams: 200,
+      pours_attributes: {
+        "0" => { minutes: "0", seconds: "30", water_grams: "100" },
+        "1" => { minutes: "0", seconds: "0", water_grams: "40" },
+        "2" => { minutes: "1", seconds: "0", water_grams: "200" }
+      }
+    )
+
+    assert recipe.valid?
+    assert_equal 200, recipe.final_pour.water_grams
+  end
+
+  test "ignores a destroyed final pour when checking the total" do
+    recipe = recipes(:standard)
+    final_pour = pours(:standard_final)
+
+    recipe.update!(
+      water_grams: 105,
+      pours_attributes: {
+        "0" => { id: final_pour.id, minutes: "1", seconds: "30", water_grams: "300", _destroy: "1" }
+      }
+    )
+
+    recipe.reload
+    assert_equal 105, recipe.final_pour.water_grams
+    assert_equal 105.0, recipe.water_grams
   end
 
   test "calculates the water to coffee ratio" do
@@ -115,6 +155,6 @@ class RecipeTest < ActiveSupport::TestCase
   test "returns the last pour time" do
     recipe = recipes(:standard)
 
-    assert_equal 30, recipe.last_pour_time_seconds
+    assert_equal 90, recipe.last_pour_time_seconds
   end
 end

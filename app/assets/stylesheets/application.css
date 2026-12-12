@@ -639,6 +639,11 @@ a:hover {
   font-size: 0.78rem;
 }
 
+.form-hint__value {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
 .input-with-unit {
   position: relative;
 }

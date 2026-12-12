@@ -7,3 +7,8 @@ standard_second:
   recipe: standard
   time_seconds: 30
   water_grams: 105.0
+
+standard_final:
+  recipe: standard
+  time_seconds: 90
+  water_grams: 300.0

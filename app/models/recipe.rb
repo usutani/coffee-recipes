@@ -12,6 +12,7 @@ class Recipe < ApplicationRecord
     numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }
   validates :notes, length: { maximum: 2_000 }
   validate :must_have_at_least_one_pour
+  validate :water_grams_must_match_final_pour
 
   def ratio
     return if coffee_grams.to_f.zero?
@@ -19,11 +20,19 @@ class Recipe < ApplicationRecord
     water_grams.to_f / coffee_grams.to_f
   end
 
+  def final_pour
+    active_pours.sort_by { |pour| [ pour.time_seconds.to_i, pour.id.to_i ] }.last
+  end
+
   def last_pour_time_seconds
-    pours.max_by(&:time_seconds)&.time_seconds || 0
+    final_pour&.time_seconds || 0
   end
 
   private
+
+  def active_pours
+    pours.reject(&:marked_for_destruction?)
+  end
 
   def all_blank_pour?(attributes)
     # 既存の行は空にされても黙って無視せず、バリデーションエラーにする。
@@ -35,7 +44,16 @@ class Recipe < ApplicationRecord
   end
 
   def must_have_at_least_one_pour
-    active_pours = pours.reject(&:marked_for_destruction?)
     errors.add(:pours, :blank) if active_pours.empty?
+  end
+
+  def water_grams_must_match_final_pour
+    return if water_grams.blank?
+
+    pour = final_pour
+    return if pour.nil? || pour.water_grams.blank?
+    return if water_grams == pour.water_grams
+
+    errors.add(:water_grams, :must_match_final_pour, grams: format("%g", pour.water_grams))
   end
 end

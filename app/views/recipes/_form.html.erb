@@ -1,5 +1,7 @@
-<%= form_with model: recipe, class: "recipe-form" do |form| %>
+<%= form_with model: recipe, class: "recipe-form", data: { controller: "nested-form" } do |form| %>
   <%= render "shared/error_messages", object: recipe %>
+
+  <% final_pour_grams = recipe.final_pour&.water_grams %>
 
   <section class="form-section">
     <h2 class="form-section__title">基本情報</h2>
@@ -44,7 +46,11 @@
                 placeholder: "300" %>
           <span class="input-with-unit__unit">g</span>
         </div>
-        <p class="form-hint">レシピ全体で使うお湯の総量です。</p>
+        <p class="form-hint">
+          レシピ全体の総量です。最終投入の累計（
+          <strong class="form-hint__value" data-nested-form-target="lastPourTotal"><%= final_pour_grams ? grams(final_pour_grams) : "—" %></strong>
+          ）と一致させてください。
+        </p>
         <% if recipe.errors[:water_grams].any? %>
           <p class="form-error"><%= recipe.errors.full_messages_for(:water_grams).to_sentence %></p>
         <% end %>
@@ -58,7 +64,7 @@
       <p class="form-section__hint">お湯の量は、その時点までの累計で入力します（例: 40g → 105g）。</p>
     </div>
 
-    <div class="pour-editor" data-controller="nested-form">
+    <div class="pour-editor">
       <div class="pour-editor__heading" aria-hidden="true">
         <span>投数</span>
         <span>経過時間</span>
@@ -66,7 +72,9 @@
         <span></span>
       </div>
 
-      <div class="pour-editor__rows" data-nested-form-target="container">
+      <div class="pour-editor__rows"
+           data-nested-form-target="container"
+           data-action="input->nested-form#updateLastPourTotal change->nested-form#updateLastPourTotal">
         <%= form.fields_for :pours do |pour_form| %>
           <%= render "pour_fields", f: pour_form %>
         <% end %>
