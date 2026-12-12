@@ -17,7 +17,6 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
           recipe: {
             name: "テストレシピ",
             coffee_grams: "12",
-            water_grams: "300",
             notes: "テスト用のメモ",
             pours_attributes: {
               "0" => { minutes: "0", seconds: "0", water_grams: "40" },
@@ -37,32 +36,14 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     recipe = Recipe.find_by!(name: "テストレシピ")
     assert_equal [ 0, 30, 70, 90 ], recipe.pours.map(&:time_seconds)
     assert_equal [ 40.0, 105.0, 170.0, 300.0 ], recipe.pours.map(&:water_grams)
+    assert_equal 300.0, recipe.water_grams
   end
 
-  test "shows the final pour total as a hint on the edit form" do
+  test "shows the automatically calculated total water on the edit form" do
     get edit_recipe_path(recipes(:standard))
 
     assert_response :success
     assert_select "[data-nested-form-target='lastPourTotal']", text: "300g"
-  end
-
-  test "does not create a recipe when the total water does not match the final pour" do
-    assert_no_difference("Recipe.count") do
-      post recipes_path, params: {
-        recipe: {
-          name: "不一致レシピ",
-          coffee_grams: "12",
-          water_grams: "300",
-          pours_attributes: {
-            "0" => { minutes: "0", seconds: "0", water_grams: "40" },
-            "1" => { minutes: "1", seconds: "30", water_grams: "170" }
-          }
-        }
-      }
-    end
-
-    assert_response :unprocessable_entity
-    assert_select ".form-error", text: /最終投入の累計（170g）/
   end
 
   test "does not create a recipe without pours" do
@@ -71,7 +52,6 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
         recipe: {
           name: "投数なし",
           coffee_grams: "12",
-          water_grams: "300",
           pours_attributes: {
             "0" => { minutes: "", seconds: "", water_grams: "" }
           }
@@ -91,7 +71,6 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
       recipe: {
         name: recipe.name,
         coffee_grams: "12",
-        water_grams: "300",
         pours_attributes: {
           "0" => { id: first_pour.id, minutes: "0", seconds: "0", water_grams: "" }
         }
@@ -111,7 +90,6 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
       recipe: {
         name: "更新後のレシピ",
         coffee_grams: "14",
-        water_grams: "300",
         notes: "更新しました",
         pours_attributes: {
           "0" => { id: first_pour.id, minutes: "0", seconds: "0", water_grams: "40", _destroy: "1" },
@@ -124,27 +102,9 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     recipe.reload
     assert_equal "更新後のレシピ", recipe.name
     assert_equal 14.0, recipe.coffee_grams
+    assert_equal 300.0, recipe.water_grams
     assert_not Pour.exists?(first_pour.id)
     assert_includes recipe.pours.map(&:time_seconds), 40
-  end
-
-  test "does not update a recipe when the total water does not match the final pour" do
-    recipe = recipes(:standard)
-
-    patch recipe_path(recipe), params: {
-      recipe: {
-        name: recipe.name,
-        coffee_grams: "12",
-        water_grams: "320",
-        pours_attributes: {
-          "0" => { id: pours(:standard_second).id, minutes: "0", seconds: "30", water_grams: "105" }
-        }
-      }
-    }
-
-    assert_response :unprocessable_entity
-    assert_select ".form-error", text: /最終投入の累計（300g）/
-    assert_equal 300.0, recipe.reload.water_grams
   end
 
   test "destroys a recipe and its pours" do

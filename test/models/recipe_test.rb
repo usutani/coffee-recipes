@@ -8,24 +8,23 @@ class RecipeTest < ActiveSupport::TestCase
   end
 
   test "requires a name" do
-    recipe = Recipe.new(name: "", coffee_grams: 12, water_grams: 300)
+    recipe = Recipe.new(name: "", coffee_grams: 12)
     recipe.pours.build(time_seconds: 0, water_grams: 40)
 
     assert_not recipe.valid?
     assert recipe.errors[:name].any?
   end
 
-  test "requires positive coffee and water amounts" do
-    recipe = Recipe.new(name: "テスト", coffee_grams: 0, water_grams: 0)
+  test "requires a positive coffee amount" do
+    recipe = Recipe.new(name: "テスト", coffee_grams: 0)
     recipe.pours.build(time_seconds: 0, water_grams: 40)
 
     assert_not recipe.valid?
     assert recipe.errors[:coffee_grams].any?
-    assert recipe.errors[:water_grams].any?
   end
 
   test "requires at least one pour" do
-    recipe = Recipe.new(name: "テスト", coffee_grams: 12, water_grams: 300)
+    recipe = Recipe.new(name: "テスト", coffee_grams: 12)
 
     assert_not recipe.valid?
     assert recipe.errors[:pours].any?
@@ -106,12 +105,29 @@ class RecipeTest < ActiveSupport::TestCase
     assert_equal 2, recipe.pours.reload.count
   end
 
-  test "requires the total water to match the final pour" do
+  test "sets the total water from the final pour" do
     recipe = recipes(:standard)
-    recipe.water_grams = 320
+    recipe.water_grams = 999
 
-    assert_not recipe.valid?
-    assert_match "最終投入の累計（300g）", recipe.errors.full_messages_for(:water_grams).to_sentence
+    assert recipe.valid?
+    assert_equal 300.0, recipe.water_grams
+  end
+
+  test "sets the total water from the latest pour even when rows are out of order" do
+    recipe = Recipe.new(
+      name: "テスト",
+      coffee_grams: 12,
+      water_grams: 999,
+      pours_attributes: {
+        "0" => { minutes: "0", seconds: "30", water_grams: "100" },
+        "1" => { minutes: "0", seconds: "0", water_grams: "40" },
+        "2" => { minutes: "1", seconds: "0", water_grams: "200" }
+      }
+    )
+
+    assert recipe.save
+    assert_equal 200.0, recipe.water_grams
+    assert_equal 200, recipe.final_pour.water_grams
   end
 
   test "uses the pour with the latest time as the final pour" do
@@ -130,12 +146,25 @@ class RecipeTest < ActiveSupport::TestCase
     assert_equal 200, recipe.final_pour.water_grams
   end
 
-  test "ignores a destroyed final pour when checking the total" do
+  test "recalculates the total water when a pour is moved past the current final pour" do
+    recipe = recipes(:standard)
+    second_pour = pours(:standard_second)
+
+    recipe.update!(
+      pours_attributes: {
+        "0" => { id: second_pour.id, minutes: "2", seconds: "0", water_grams: "310" }
+      }
+    )
+
+    assert_equal 310.0, recipe.water_grams
+    assert_equal 120, recipe.final_pour.effective_time_seconds
+  end
+
+  test "recalculates the total water when the final pour is destroyed" do
     recipe = recipes(:standard)
     final_pour = pours(:standard_final)
 
     recipe.update!(
-      water_grams: 105,
       pours_attributes: {
         "0" => { id: final_pour.id, minutes: "1", seconds: "30", water_grams: "300", _destroy: "1" }
       }

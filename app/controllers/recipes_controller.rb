@@ -47,7 +47,6 @@ class RecipesController < ApplicationController
     params.require(:recipe).permit(
       :name,
       :coffee_grams,
-      :water_grams,
       :notes,
       pours_attributes: %i[id minutes seconds water_grams _destroy]
     )

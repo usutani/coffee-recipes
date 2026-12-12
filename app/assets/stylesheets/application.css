@@ -639,9 +639,17 @@ a:hover {
   font-size: 0.78rem;
 }
 
-.form-hint__value {
-  color: var(--color-text);
+.calculated-value {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .input-with-unit {

@@ -26,4 +26,16 @@ class PourTest < ActiveSupport::TestCase
     assert pour.valid?
     assert_equal 125, pour.time_seconds
   end
+
+  test "returns the pending time from minutes and seconds before validation" do
+    pour = Pour.new(recipe: recipes(:standard), minutes: "2", seconds: "5", water_grams: 300)
+
+    assert_equal 125, pour.effective_time_seconds
+  end
+
+  test "falls back to time_seconds when minutes and seconds are not entered" do
+    pour = pours(:standard_second)
+
+    assert_equal 30, pour.effective_time_seconds
+  end
 end

@@ -1,11 +1,5 @@
 ja:
   activerecord:
-    errors:
-      models:
-        recipe:
-          attributes:
-            water_grams:
-              must_match_final_pour: "は最終投入の累計（%{grams}g）と一致させてください"
     models:
       recipe: レシピ
       pour: お湯の投入

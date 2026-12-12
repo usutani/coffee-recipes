@@ -36,24 +36,11 @@
       </div>
 
       <div class="form-group">
-        <%= form.label :water_grams, "お湯の量", class: "form-label" %>
-        <div class="input-with-unit">
-          <%= form.number_field :water_grams,
-                class: "form-input",
-                step: "0.1",
-                min: 0,
-                inputmode: "decimal",
-                placeholder: "300" %>
-          <span class="input-with-unit__unit">g</span>
-        </div>
-        <p class="form-hint">
-          レシピ全体の総量です。最終投入の累計（
-          <strong class="form-hint__value" data-nested-form-target="lastPourTotal"><%= final_pour_grams ? grams(final_pour_grams) : "—" %></strong>
-          ）と一致させてください。
-        </p>
-        <% if recipe.errors[:water_grams].any? %>
-          <p class="form-error"><%= recipe.errors.full_messages_for(:water_grams).to_sentence %></p>
-        <% end %>
+        <span class="form-label">お湯の量</span>
+        <output class="calculated-value"
+                aria-live="polite"
+                data-nested-form-target="lastPourTotal"><%= final_pour_grams ? grams(final_pour_grams) : "—" %></output>
+        <p class="form-hint">最終投入の累計から自動計算されます。</p>
       </div>
     </div>
   </section>

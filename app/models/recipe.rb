@@ -5,14 +5,14 @@ class Recipe < ApplicationRecord
     allow_destroy: true,
     reject_if: :all_blank_pour?
 
+  # お湯の総量は入力させず、最終投入の累計から自動計算する。
+  before_validation :set_water_grams_from_final_pour
+
   validates :name, presence: true, length: { maximum: 80 }
   validates :coffee_grams, presence: true,
     numericality: { greater_than: 0, less_than_or_equal_to: 1_000 }
-  validates :water_grams, presence: true,
-    numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }
   validates :notes, length: { maximum: 2_000 }
   validate :must_have_at_least_one_pour
-  validate :water_grams_must_match_final_pour
 
   def ratio
     return if coffee_grams.to_f.zero?
@@ -21,11 +21,11 @@ class Recipe < ApplicationRecord
   end
 
   def final_pour
-    active_pours.sort_by { |pour| [ pour.time_seconds.to_i, pour.id.to_i ] }.last
+    active_pours.sort_by { |pour| [ pour.effective_time_seconds, pour.id.to_i ] }.last
   end
 
   def last_pour_time_seconds
-    final_pour&.time_seconds || 0
+    final_pour&.effective_time_seconds || 0
   end
 
   private
@@ -47,13 +47,7 @@ class Recipe < ApplicationRecord
     errors.add(:pours, :blank) if active_pours.empty?
   end
 
-  def water_grams_must_match_final_pour
-    return if water_grams.blank?
-
-    pour = final_pour
-    return if pour.nil? || pour.water_grams.blank?
-    return if water_grams == pour.water_grams
-
-    errors.add(:water_grams, :must_match_final_pour, grams: format("%g", pour.water_grams))
+  def set_water_grams_from_final_pour
+    self.water_grams = final_pour&.water_grams
   end
 end
