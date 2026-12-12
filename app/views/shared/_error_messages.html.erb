@@ -1,0 +1,10 @@
+<% if object.errors.any? %>
+  <div class="form-errors" role="alert">
+    <p class="form-errors__title"><%= object.errors.count %>件の入力エラーがあります</p>
+    <ul class="form-errors__list">
+      <% object.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

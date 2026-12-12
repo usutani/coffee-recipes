@@ -1,0 +1,9 @@
+standard_first:
+  recipe: standard
+  time_seconds: 0
+  water_grams: 40.0
+
+standard_second:
+  recipe: standard
+  time_seconds: 30
+  water_grams: 105.0

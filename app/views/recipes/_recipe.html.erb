@@ -1,0 +1,48 @@
+<article class="recipe-card">
+  <div class="recipe-card__header">
+    <h2 class="recipe-card__title">
+      <%= link_to recipe.name, edit_recipe_path(recipe), class: "recipe-card__link" %>
+    </h2>
+    <span class="recipe-card__ratio" title="コーヒー粉とお湯の比率"><%= coffee_ratio(recipe) %></span>
+  </div>
+
+  <dl class="recipe-card__stats">
+    <div class="recipe-stat">
+      <dt class="recipe-stat__label">コーヒー粉</dt>
+      <dd class="recipe-stat__value"><%= grams(recipe.coffee_grams) %></dd>
+    </div>
+    <div class="recipe-stat">
+      <dt class="recipe-stat__label">お湯</dt>
+      <dd class="recipe-stat__value"><%= grams(recipe.water_grams) %></dd>
+    </div>
+    <div class="recipe-stat">
+      <dt class="recipe-stat__label">投数</dt>
+      <dd class="recipe-stat__value"><%= recipe.pours.size %>回</dd>
+    </div>
+    <div class="recipe-stat">
+      <dt class="recipe-stat__label">抽出時間</dt>
+      <dd class="recipe-stat__value"><%= pour_time(recipe.last_pour_time_seconds) %></dd>
+    </div>
+  </dl>
+
+  <ol class="recipe-card__pours" aria-label="お湯の投入スケジュール">
+    <% recipe.pours.each do |pour| %>
+      <li class="pour-chip">
+        <span class="pour-chip__time"><%= pour_time(pour.time_seconds) %></span>
+        <span class="pour-chip__water"><%= grams(pour.water_grams) %></span>
+      </li>
+    <% end %>
+  </ol>
+
+  <% if recipe.notes.present? %>
+    <p class="recipe-card__notes"><%= truncate(recipe.notes, length: 140) %></p>
+  <% end %>
+
+  <div class="recipe-card__actions">
+    <%= link_to "編集", edit_recipe_path(recipe), class: "button button--secondary button--small" %>
+    <%= button_to "削除", recipe_path(recipe),
+          method: :delete,
+          class: "button button--danger-ghost button--small",
+          form: { data: { turbo_confirm: "「#{recipe.name}」を削除しますか？" } } %>
+  </div>
+</article>

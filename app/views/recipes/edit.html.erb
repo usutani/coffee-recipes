@@ -1,0 +1,13 @@
+<% content_for :title, "レシピを編集 | Coffee Recipes" %>
+
+<div class="page-header">
+  <div class="page-header__body">
+    <p class="page-header__eyebrow">レシピ</p>
+    <h1 class="page-header__title">レシピを編集</h1>
+  </div>
+  <div class="page-header__actions">
+    <%= link_to "一覧に戻る", recipes_path, class: "button button--ghost" %>
+  </div>
+</div>
+
+<%= render "form", recipe: @recipe %>

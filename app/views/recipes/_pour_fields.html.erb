@@ -1,0 +1,59 @@
+<% destroyed = f.object.marked_for_destruction? %>
+<div class="pour-row<%= " pour-row--destroyed" if destroyed %>" data-nested-form-target="row">
+  <%= f.hidden_field :_destroy %>
+
+  <span class="pour-row__index" data-nested-form-target="index">
+    <%= f.index.to_s.match?(/\A\d+\z/) ? "#{f.index.to_i + 1}投目" : "—" %>
+  </span>
+
+  <div class="pour-row__group">
+    <span class="pour-row__label">経過時間</span>
+    <div class="pour-row__inputs">
+      <label class="pour-row__field">
+        <span class="visually-hidden">経過時間の分</span>
+        <%= f.number_field :minutes,
+              class: "form-input pour-row__input pour-row__input--minutes",
+              min: 0,
+              step: 1,
+              inputmode: "numeric",
+              placeholder: "0" %>
+        <span class="pour-row__unit">分</span>
+      </label>
+      <label class="pour-row__field">
+        <span class="visually-hidden">経過時間の秒</span>
+        <%= f.number_field :seconds,
+              class: "form-input pour-row__input pour-row__input--seconds",
+              min: 0,
+              max: 59,
+              step: 1,
+              inputmode: "numeric",
+              placeholder: "0" %>
+        <span class="pour-row__unit">秒</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="pour-row__group">
+    <span class="pour-row__label">お湯の量（累計）</span>
+    <div class="pour-row__inputs">
+      <label class="pour-row__field">
+        <span class="visually-hidden">お湯の量（グラム）</span>
+        <%= f.number_field :water_grams,
+              class: "form-input pour-row__input pour-row__input--water",
+              min: 0,
+              step: "0.1",
+              inputmode: "decimal",
+              placeholder: "40" %>
+        <span class="pour-row__unit">g</span>
+      </label>
+    </div>
+  </div>
+
+  <button type="button" class="pour-row__remove" data-action="nested-form#remove" aria-label="この投数を削除">
+    削除
+  </button>
+
+  <% if f.object.errors.any? %>
+    <p class="pour-row__error"><%= f.object.errors.full_messages.to_sentence %></p>
+  <% end %>
+</div>

@@ -1,0 +1,22 @@
+ja:
+  activerecord:
+    models:
+      recipe: レシピ
+      pour: お湯の投入
+    attributes:
+      recipe:
+        name: レシピ名
+        coffee_grams: コーヒー粉の量
+        water_grams: お湯の量
+        notes: 備考
+        pours: お湯の投入
+      pour:
+        time_seconds: 経過時間
+        water_grams: お湯の量
+        minutes: 分
+        seconds: 秒
+  helpers:
+    submit:
+      recipe:
+        create: レシピを登録
+        update: 変更を保存

@@ -1,0 +1,20 @@
+<% content_for :title, "レシピ一覧 | Coffee Recipes" %>
+
+<div class="page-header">
+  <div class="page-header__body">
+    <h1 class="page-header__title">レシピ一覧</h1>
+    <p class="page-header__description">ハンドドリップのレシピを登録・編集できます。</p>
+  </div>
+</div>
+
+<% if @recipes.any? %>
+  <div class="recipe-grid">
+    <%= render @recipes %>
+  </div>
+<% else %>
+  <div class="empty-state">
+    <p class="empty-state__title">まだレシピがありません</p>
+    <p class="empty-state__description">最初のハンドドリップレシピを登録してみましょう。</p>
+    <%= link_to "レシピを登録する", new_recipe_path, class: "button button--primary" %>
+  </div>
+<% end %>

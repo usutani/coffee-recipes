@@ -1,0 +1,23 @@
+module ApplicationHelper
+  def pour_time(seconds)
+    total = seconds.to_i
+    return "0秒" if total.zero?
+
+    minutes, seconds = total.divmod(60)
+    parts = []
+    parts << "#{minutes}分" if minutes.positive?
+    parts << "#{seconds}秒" if seconds.positive?
+    parts.join
+  end
+
+  def grams(value)
+    "#{number_with_precision(value, precision: 1, strip_insignificant_zeros: true)}g"
+  end
+
+  def coffee_ratio(recipe)
+    return "—" unless recipe.ratio
+
+    ratio = number_with_precision(recipe.ratio, precision: 1, strip_insignificant_zeros: true)
+    "1 : #{ratio}"
+  end
+end

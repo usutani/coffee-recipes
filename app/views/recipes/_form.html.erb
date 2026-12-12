@@ -1,0 +1,108 @@
+<%= form_with model: recipe, class: "recipe-form" do |form| %>
+  <%= render "shared/error_messages", object: recipe %>
+
+  <section class="form-section">
+    <h2 class="form-section__title">基本情報</h2>
+
+    <div class="form-grid">
+      <div class="form-group form-group--full">
+        <%= form.label :name, "レシピ名", class: "form-label" %>
+        <%= form.text_field :name,
+              class: "form-input",
+              placeholder: "例: 基本の4:6レシピ",
+              autofocus: recipe.new_record?,
+              maxlength: 80 %>
+        <% if recipe.errors[:name].any? %>
+          <p class="form-error"><%= recipe.errors.full_messages_for(:name).to_sentence %></p>
+        <% end %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :coffee_grams, "コーヒー粉の量", class: "form-label" %>
+        <div class="input-with-unit">
+          <%= form.number_field :coffee_grams,
+                class: "form-input",
+                step: "0.1",
+                min: 0,
+                inputmode: "decimal",
+                placeholder: "12" %>
+          <span class="input-with-unit__unit">g</span>
+        </div>
+        <% if recipe.errors[:coffee_grams].any? %>
+          <p class="form-error"><%= recipe.errors.full_messages_for(:coffee_grams).to_sentence %></p>
+        <% end %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :water_grams, "お湯の量", class: "form-label" %>
+        <div class="input-with-unit">
+          <%= form.number_field :water_grams,
+                class: "form-input",
+                step: "0.1",
+                min: 0,
+                inputmode: "decimal",
+                placeholder: "300" %>
+          <span class="input-with-unit__unit">g</span>
+        </div>
+        <p class="form-hint">レシピ全体で使うお湯の総量です。</p>
+        <% if recipe.errors[:water_grams].any? %>
+          <p class="form-error"><%= recipe.errors.full_messages_for(:water_grams).to_sentence %></p>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section__header">
+      <h2 class="form-section__title">お湯の投入</h2>
+      <p class="form-section__hint">お湯の量は、その時点までの累計で入力します（例: 40g → 105g）。</p>
+    </div>
+
+    <div class="pour-editor" data-controller="nested-form">
+      <div class="pour-editor__heading" aria-hidden="true">
+        <span>投数</span>
+        <span>経過時間</span>
+        <span>お湯の量（累計）</span>
+        <span></span>
+      </div>
+
+      <div class="pour-editor__rows" data-nested-form-target="container">
+        <%= form.fields_for :pours do |pour_form| %>
+          <%= render "pour_fields", f: pour_form %>
+        <% end %>
+      </div>
+
+      <template data-nested-form-target="template">
+        <%= form.fields_for :pours, Pour.new, child_index: "NEW_RECORD" do |pour_form| %>
+          <%= render "pour_fields", f: pour_form %>
+        <% end %>
+      </template>
+
+      <button type="button" class="button button--secondary pour-editor__add" data-action="nested-form#add">
+        ＋ 投数を追加
+      </button>
+
+      <% if recipe.errors[:pours].any? %>
+        <p class="form-error"><%= recipe.errors.full_messages_for(:pours).to_sentence %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2 class="form-section__title">備考</h2>
+    <%= form.label :notes, "備考", class: "form-label form-label--hidden" %>
+    <%= form.text_area :notes,
+          class: "form-input form-input--textarea",
+          rows: 4,
+          placeholder: "蒸らし時間、挽き目、豆の産地など",
+          maxlength: 2000 %>
+    <% if recipe.errors[:notes].any? %>
+      <p class="form-error"><%= recipe.errors.full_messages_for(:notes).to_sentence %></p>
+    <% end %>
+  </section>
+
+  <div class="form-actions">
+    <%= form.submit(recipe.new_record? ? "レシピを登録" : "変更を保存", class: "button button--primary") %>
+    <%= link_to "キャンセル", recipes_path, class: "button button--ghost" %>
+  </div>
+<% end %>
