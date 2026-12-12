@@ -1,0 +1,49 @@
+<% content_for :title, "#{@recipe.name} | Coffee Recipes" %>
+
+<div class="page-header">
+  <div class="page-header__body">
+    <p class="page-header__eyebrow">ドリップ</p>
+    <h1 class="page-header__title"><%= @recipe.name %></h1>
+    <p class="page-header__description brew-meta">
+      <span class="brew-meta__item">コーヒー粉 <%= grams(@recipe.coffee_grams) %></span>
+      <span class="brew-meta__item">お湯 <%= grams(@recipe.water_grams) %></span>
+      <span class="brew-meta__item"><%= coffee_ratio(@recipe) %></span>
+      <span class="brew-meta__item">抽出時間 <%= pour_time(@recipe.last_pour_time_seconds) %></span>
+    </p>
+  </div>
+  <div class="page-header__actions">
+    <%= link_to "編集", edit_recipe_path(@recipe), class: "button button--secondary" %>
+    <%= link_to "一覧に戻る", recipes_path, class: "button button--ghost" %>
+  </div>
+</div>
+
+<section class="brew"
+         data-controller="timer"
+         data-timer-duration-value="<%= @recipe.last_pour_time_seconds %>">
+  <%= render "timer", recipe: @recipe %>
+
+  <div class="brew__card">
+    <h2 class="brew__heading">投入スケジュール</h2>
+    <p class="brew__hint">お湯の量は、その時点までの累計です。</p>
+
+    <ol class="pour-schedule">
+      <% @recipe.pours.each_with_index do |pour, index| %>
+        <li class="pour-schedule__item"
+            data-timer-target="pour"
+            data-time-seconds="<%= pour.time_seconds %>"
+            data-water-grams="<%= pour.water_grams.to_f %>">
+          <span class="pour-schedule__index"><%= index + 1 %><span class="visually-hidden">投目</span></span>
+          <span class="pour-schedule__time"><%= timer_clock(pour.time_seconds) %></span>
+          <span class="pour-schedule__water"><%= grams(pour.water_grams) %></span>
+        </li>
+      <% end %>
+    </ol>
+
+    <% if @recipe.notes.present? %>
+      <section class="brew__notes">
+        <h2 class="brew__heading">備考</h2>
+        <p class="brew__notes-text"><%= @recipe.notes %></p>
+      </section>
+    <% end %>
+  </div>
+</section>

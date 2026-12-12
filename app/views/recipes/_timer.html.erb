@@ -1,0 +1,54 @@
+<% duration = recipe.last_pour_time_seconds %>
+<% radius = 124 %>
+<% circumference = (2 * Math::PI * radius).round(2) %>
+
+<div class="brew__card timer">
+  <div class="timer__circle">
+    <svg class="timer__svg"
+         viewBox="0 0 320 320"
+         role="img"
+         aria-label="抽出タイマー。全体で<%= timer_clock(duration) %>">
+      <circle class="timer__track" cx="160" cy="160" r="<%= radius %>" />
+      <circle class="timer__progress"
+              cx="160"
+              cy="160"
+              r="<%= radius %>"
+              stroke-dasharray="<%= circumference %>"
+              stroke-dashoffset="<%= circumference %>"
+              transform="rotate(-90 160 160)"
+              data-timer-target="progress" />
+
+      <% recipe.pours.each_with_index do |pour, index| %>
+        <% angle = duration.positive? ? (pour.time_seconds.to_f / duration * 360).round(2) : 0 %>
+        <line class="timer__tick<%= " timer__tick--final" if index == recipe.pours.size - 1 %>"
+              x1="160"
+              y1="40"
+              x2="160"
+              y2="62"
+              transform="rotate(<%= angle %> 160 160)"
+              data-timer-target="tick"
+              data-time-seconds="<%= pour.time_seconds %>" />
+      <% end %>
+    </svg>
+
+    <div class="timer__center">
+      <p class="timer__elapsed" data-timer-target="display">0:00</p>
+      <p class="timer__total">/ <%= timer_clock(duration) %></p>
+      <p class="timer__status" data-timer-target="status" aria-live="polite">
+        <%= duration.positive? ? "開始を押すとスタートします" : "すべての投入が0秒です" %>
+      </p>
+    </div>
+  </div>
+
+  <button type="button"
+          class="button button--primary timer__button"
+          data-timer-target="button"
+          data-action="timer#toggle"
+          <%= "disabled" unless duration.positive? %>>
+    開始
+  </button>
+
+  <% unless duration.positive? %>
+    <p class="timer__note">すべての投入が0秒のため、タイマーは使用できません。</p>
+  <% end %>
+</div>

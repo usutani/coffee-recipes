@@ -14,6 +14,13 @@ module ApplicationHelper
     "#{number_with_precision(value, precision: 1, strip_insignificant_zeros: true)}g"
   end
 
+  # タイマー表示用の時計形式（例: 1:30）。
+  def timer_clock(seconds)
+    total = [ seconds.to_i, 0 ].max
+    minutes, remainder = total.divmod(60)
+    format("%d:%02d", minutes, remainder)
+  end
+
   def coffee_ratio(recipe)
     return "—" unless recipe.ratio
 

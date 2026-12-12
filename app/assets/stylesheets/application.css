@@ -504,6 +504,7 @@ a:hover {
   padding-top: 1rem;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .recipe-card__actions form {
@@ -821,6 +822,233 @@ a:hover {
 }
 
 /* ==========================================================================
+   Brew timer
+   ========================================================================== */
+
+.brew {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.brew__card {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.brew-meta {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.brew-meta__item {
+  white-space: nowrap;
+}
+
+.brew-meta__item:not(:last-child)::after {
+  margin-left: 0.4rem;
+  content: "・";
+}
+
+.brew__heading {
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.brew__hint {
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timer__circle {
+  position: relative;
+  width: min(100%, 340px);
+  margin-inline: auto;
+  aspect-ratio: 1;
+}
+
+.timer__svg {
+  width: 100%;
+  height: 100%;
+}
+
+.timer__track,
+.timer__progress {
+  fill: none;
+  stroke-width: 12;
+}
+
+.timer__track {
+  stroke: var(--color-border);
+}
+
+.timer__progress {
+  stroke: var(--color-accent);
+  transition: stroke-dashoffset 150ms linear;
+}
+
+.timer__tick {
+  stroke: var(--color-border-strong);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: stroke 150ms ease;
+}
+
+.timer__tick--reached {
+  stroke: var(--color-accent);
+}
+
+.timer__tick--final {
+  stroke-width: 3.5;
+}
+
+.brew--complete .timer__elapsed {
+  color: var(--color-accent);
+}
+
+.timer__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.timer__elapsed {
+  font-size: clamp(2.4rem, 9vw, 3.4rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.timer__total {
+  margin-top: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.timer__status {
+  min-height: 2.8em;
+  margin-top: 0.9rem;
+  color: var(--color-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.timer__button {
+  width: 100%;
+  max-width: 260px;
+  min-height: 52px;
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+
+.timer__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.timer__note {
+  margin-top: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.pour-schedule {
+  display: flex;
+  margin-top: 1rem;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pour-schedule__item {
+  display: grid;
+  padding: 0.6rem 0.75rem;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.pour-schedule__index {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pour-schedule__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.pour-schedule__water {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.pour-schedule__item.is-complete {
+  opacity: 0.55;
+}
+
+.pour-schedule__item.is-current {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  opacity: 1;
+}
+
+.pour-schedule__item.is-current .pour-schedule__index {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.pour-schedule__item.is-current .pour-schedule__water {
+  color: var(--color-text);
+}
+
+.brew__notes {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.brew__notes-text {
+  margin-top: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  white-space: pre-line;
+}
+
+/* ==========================================================================
    Responsive
    ========================================================================== */
 
@@ -856,6 +1084,10 @@ a:hover {
   }
 
   .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brew {
     grid-template-columns: minmax(0, 1fr);
   }
 

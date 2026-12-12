@@ -10,6 +10,45 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     assert_select ".recipe-card__title", text: /基本の4:6レシピ/
   end
 
+  test "links the recipe card title to the detail page" do
+    get recipes_path
+
+    recipe = recipes(:standard)
+    assert_select "a.recipe-card__link[href='#{recipe_path(recipe)}']", text: recipe.name
+  end
+
+  test "shows the brew timer and pour schedule for a recipe" do
+    recipe = recipes(:standard)
+
+    get recipe_path(recipe)
+
+    assert_response :success
+    assert_select "h1", recipe.name
+    assert_select "[data-controller='timer'][data-timer-duration-value='90']"
+    assert_select ".timer__elapsed", text: "0:00"
+    assert_select ".timer__total", text: "/ 1:30"
+    assert_select ".timer__tick", count: recipe.pours.count
+    assert_select ".pour-schedule__item", count: recipe.pours.count
+    assert_select ".pour-schedule__item:first-child .pour-schedule__time", text: "0:00"
+    assert_select ".pour-schedule__item:last-child .pour-schedule__time", text: "1:30"
+    assert_select ".pour-schedule__item:last-child .pour-schedule__water", text: "300g"
+  end
+
+  test "disables the timer when every pour is at zero seconds" do
+    recipe = Recipe.create!(
+      name: "0秒レシピ",
+      coffee_grams: 12,
+      pours_attributes: { "0" => { minutes: "0", seconds: "0", water_grams: "40" } }
+    )
+
+    get recipe_path(recipe)
+
+    assert_response :success
+    assert_select ".timer__button[disabled]"
+    assert_select ".timer__note"
+    assert_select ".timer__status", text: /すべての投入が0秒/
+  end
+
   test "creates a recipe with variable pours" do
     assert_difference("Recipe.count", 1) do
       assert_difference("Pour.count", 4) do
