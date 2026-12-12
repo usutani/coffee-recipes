@@ -7,7 +7,8 @@
 - スタイルシートは BEM で記述
 - 37signals の Campfire / Writebook / Fizzy のような、ビルド不要でシンプルな構成
 
-要件は [docs/requirements.md](docs/requirements.md) にまとめています。
+要件は [docs/requirements.md](docs/requirements.md)、設計上の決定事項と保留事項は
+[docs/decisions.md](docs/decisions.md) にまとめています。
 
 ## フェーズ1の実装範囲
 
