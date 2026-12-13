@@ -34,29 +34,49 @@
 ```bash
 bin/setup --skip-server
 bin/rails db:seed   # サンプルレシピを登録する場合
-bin/dev -b 0.0.0.0
+bin/dev
 ```
 
-同じネットワークの PC やスマートフォンからは `http://<開発PCのIPアドレス>:3000` で参照できます。
+ローカルの PC からは `http://localhost:3000` で参照できます。
+同じ LAN の PC やスマートフォンから参照する場合は、`bin/dev -b 0.0.0.0` で起動します。
 Omarchy の既定 UFW は incoming を全拒否しているため、初回のみ
 `sudo ufw allow from <LANのサブネット> to any port 3000 proto tcp` が必要です。
 
 ## スマートフォンからの参照（Tailscale）
 
-自宅 LAN の IP は DHCP で変わるため、Tailscale の固定 IP を使うと URL が安定します。
-ホスト側で 3000 番を Tailscale インターフェースにだけ開放します（初回のみ。設定は再起動後も保持されます）。
+`bin/dev --tailscale` を使うと、tailnet 内に HTTPS で公開できます。自宅 LAN の IP は
+DHCP で変わるため、スマートフォンからの常用の入口にはこちらを使います。
+
+初回のみ、Tailscale 管理コンソールで Serve と HTTPS Certificates を有効化します。
+`bin/dev --tailscale` の初回実行時に Serve が無効だと有効化用の URL が表示されるので、
+その URL から有効化してもかまいません。Linux では次のコマンドで `tailscale` の操作権限を
+付与します。
 
 ```bash
-sudo ufw allow in on tailscale0 to any port 3000 proto tcp
+sudo tailscale set --operator=$USER
 ```
 
-スマートフォンで Tailscale を接続し、`http://<Tailscale IP>:3000` を開きます。IP は
-`tailscale ip -4` で確認できます（例: `http://100.x.y.z:3000`）。Safari の
-「ホーム画面に追加」でアイコン化しておくと、IP の入力が要りません。
+起動:
 
-Tailscale IP はノードに固定され、DHCP のように変わりません。IP アドレスは開発環境では
-自動的に許可されるため、`config.hosts` の追加は不要です。自宅では LAN 経由の直接接続に
-なるので、速度も落ちません。
+```bash
+bin/dev --tailscale
+```
+
+`https://<マシン名>.<tailnet>.ts.net:43000/` が表示されます（例:
+`https://omarchy.tail26c828.ts.net:43000/`）。スマートフォンで Tailscale を接続して開き、
+Safari の「ホーム画面に追加」でアイコン化しておくと便利です。ポートを変える場合は
+`PORT=4000 bin/dev --tailscale` のように指定します（URL は 44000 番になります）。
+
+`tailscale serve` が tailnet からの HTTPS を `localhost:3000` に転送するため、UFW の 3000 番開放は不要です。
+サーバーを停止すると公開設定も自動で解除されます。強制終了した場合は次で解除できます。
+
+```bash
+tailscale serve --https=43000 off
+```
+
+LAN から直接 `http://<開発PCのIPアドレス>:3000` で参照したい場合は、従来どおり
+`bin/dev -b 0.0.0.0` で起動し、初回のみ
+`sudo ufw allow from <LANのサブネット> to any port 3000 proto tcp` を実行します。
 
 ## テスト
 
@@ -73,7 +93,11 @@ bin/rubocop
 - 一覧の並び順は `Recipe.recently_used_first`。最終使用日時の降順で、未使用は作成日時を基準にする。
 - タイマー開始時に `POST /recipes/:id/brew` で最終使用日時を記録し、カードに「3日前に使用」と表示する。
 - 入力エラーはフォーム上部のサマリーと各項目の下に表示する。
+- `bin/dev --tailscale` は `tailscale serve` で `https://<MagicDNS名>:43000` を公開する。
+  Tailscale serve は Host ヘッダーを保持するため、取得した MagicDNS 名を
+  `RAILS_DEVELOPMENT_HOSTS` に設定して Rails の HostAuthorization を通す。
 - 認証は未実装（同一ネットワークまたは Tailscale の tailnet 内からの試用を想定）。
+  Tailscale 経由のアクセス制御は tailnet の ACL に依存する。
 
 ## ライセンス
 
