@@ -1,3 +1,14 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Coffee Recipes">
+  <defs>
+    <radialGradient id="background" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#8a5a34"/>
+      <stop offset="100%" stop-color="#6b3f20"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#background)"/>
+  <g transform="translate(81.6 70.4) scale(15)" fill="none" stroke="#fffdf9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 9.5h11.5V14a5.75 5.75 0 0 1-5.75 5.75h0A5.75 5.75 0 0 1 4 14V9.5Z"/>
+    <path d="M15.5 10.5h1.75a2.25 2.25 0 0 1 0 4.5H15.5"/>
+    <path d="M7.5 6.5c0-.75.75-.75.75-1.5M10.5 6.5c0-.75.75-.75.75-1.5M13.5 6.5c0-.75.75-.75.75-1.5"/>
+  </g>
 </svg>
