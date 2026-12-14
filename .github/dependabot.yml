@@ -4,9 +4,22 @@ updates:
   directory: "/"
   schedule:
     interval: weekly
-  open-pull-requests-limit: 10
+  open-pull-requests-limit: 5
+  groups:
+    rails:
+      patterns:
+      - "rails"
+      - "railties"
+      - "action*"
+      - "active*"
+    development:
+      dependency-type: development
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
     interval: weekly
-  open-pull-requests-limit: 10
+  open-pull-requests-limit: 5
+  groups:
+    github-actions:
+      patterns:
+      - "*"
