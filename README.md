@@ -78,6 +78,51 @@ LAN から直接 `http://<開発PCのIPアドレス>:3000` で参照したい場
 `bin/dev -b 0.0.0.0` で起動し、初回のみ
 `sudo ufw allow from <LANのサブネット> to any port 3000 proto tcp` を実行します。
 
+## 普段使い用の環境（本番モード）
+
+開発中のコードやデータが普段使いに影響しないよう、普段使い用は別の worktree を
+本番モードで常駐させています。
+
+- worktree: `~/Work/coffee-recipes-live`（`git worktree add --detach ~/Work/coffee-recipes-live master`）
+- DB: `~/.local/share/coffee-recipes/production.sqlite3`（`DATABASE_PATH` で指定。worktree を作り直しても残る）
+- サービス: systemd のユーザーサービス `coffee-recipes`（ログイン時に起動）
+- URL: `https://<マシン名>.<tailnet>.ts.net:43001/`（ポート 3001 を `bin/dev --tailscale` で公開）
+
+`~/.config/systemd/user/coffee-recipes.service`:
+
+```ini
+[Unit]
+Description=Coffee Recipes (daily use, production mode, served on the tailnet)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Work/coffee-recipes-live
+Environment=RAILS_ENV=production
+Environment=PORT=3001
+Environment=DATABASE_PATH=%h/.local/share/coffee-recipes/production.sqlite3
+ExecStart=/usr/bin/mise exec -- bin/dev --tailscale -b 127.0.0.1
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+```
+
+本番モードの Puma は既定で `0.0.0.0` で待ち受けるため、`-b 127.0.0.1` で tailnet 経由のみに絞っています。
+worktree には `config/master.key` をコピーしておきます。
+
+master にコミットした変更を普段使いに反映するには、開発用フォルダで次を実行します。
+DB のバックアップ（`~/.local/share/coffee-recipes/backups/`、最新10件）、master への切り替え、
+マイグレーション、アセットのビルド、サービスの再起動と起動確認までを行います。
+
+```bash
+bin/update-live
+```
+
+状態とログは `systemctl --user status coffee-recipes`、`journalctl --user -u coffee-recipes -f` で確認します。
+
 ## テスト
 
 ```bash
