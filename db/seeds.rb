@@ -10,6 +10,12 @@ recipes = [
     coffee_grams: 15,
     notes: "氷100gの上に抽出して冷やします。",
     pours: [ [ 0, 30 ], [ 30, 90 ], [ 50, 150 ] ]
+  },
+  {
+    name: "葛西甲乙さん",
+    coffee_grams: 11.5,
+    notes: "【2025年版】絶対失敗しない！ドリップコーヒーの正しい淹れ方を教えます。【永久保存版】 - YouTube\nhttps://www.youtube.com/watch?v=Rp38Cau-muI",
+    pours: [ [ 0, 30 ], [ 30, 100 ], [ 60, 150 ], [ 90, 200 ] ]
   }
 ]
 
