@@ -5,7 +5,9 @@ CI.run do
 
   step "Style: Ruby", "bin/rubocop"
 
-  step "Security: Gem audit", "bin/bundler-audit check --update"
+  # オフラインでも検査を続けられるよう、更新の失敗では止めない
+  step "Security: Update advisory database", "bin/bundler-audit update || echo \"Warning: ruby-advisory-db を更新できませんでした。手元のデータベースで検査します。\""
+  step "Security: Gem audit", "bin/bundler-audit"
   step "Security: Importmap vulnerability audit", "bin/importmap audit"
   step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
   step "Tests: Rails", "bin/rails test"
