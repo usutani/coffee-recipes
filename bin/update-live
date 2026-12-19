@@ -4,7 +4,7 @@
 #
 #   1. 本番 DB をバックアップする
 #   2. worktree を master に切り替える
-#   3. gem のインストール、マイグレーション、アセットのビルド
+#   3. gem のインストール、マイグレーション、シードの投入、アセットのビルド
 #   4. systemd のユーザーサービスを再起動し、/up で起動を確かめる
 
 require "fileutils"
@@ -81,6 +81,10 @@ end
 
 step "Migrating the database"
 run! "bin/rails", "db:migrate", env: rails_env
+
+# シードを正とする運用のため毎回投入する。同名のレシピは上書きされる。
+step "Seeding the database"
+run! "bin/rails", "db:seed", env: rails_env
 
 step "Building assets"
 run! "bin/rails", "assets:precompile", env: rails_env
