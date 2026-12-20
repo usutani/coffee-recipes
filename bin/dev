@@ -95,6 +95,7 @@ ts_port = "4#{port}"
 abort "Error: the Tailscale port #{ts_port} is out of range" if ts_port.to_i > 65_535
 
 serve_active = false
+server_pid = nil
 
 at_exit do
   next unless serve_active
@@ -102,8 +103,17 @@ at_exit do
   system("tailscale", "serve", "--https=#{ts_port}", "off", in: File::NULL, out: File::NULL, err: File::NULL)
 end
 
-Signal.trap("INT") { exit 130 }
-Signal.trap("TERM") { exit 143 }
+# rails server を起動した後は、受けたシグナルを rails server に送り、終わるのを待ってから
+# tailscale serve を解除する（親だけが kill されても Puma を残さない）
+{ "INT" => 130, "TERM" => 143 }.each do |signal, code|
+  Signal.trap(signal) do
+    if server_pid
+      Dev.terminate_process(server_pid, signal)
+    else
+      exit code
+    end
+  end
+end
 
 serve_status = Dev.tailscale_serve(port, ts_port)
 if serve_status == :timeout
@@ -132,5 +142,6 @@ puts "Serving on https://#{dns_name}:#{ts_port}/"
 
 ENV["RAILS_DEVELOPMENT_HOSTS"] = [ENV["RAILS_DEVELOPMENT_HOSTS"], dns_name].compact.reject(&:empty?).join(",")
 
-success = system(Dev.rails_server, "server", *ARGV)
-exit(success ? 0 : 1)
+server_pid = Process.spawn(Dev.rails_server, "server", *ARGV)
+_, server_status = Process.wait2(server_pid)
+exit(server_status.success? ? 0 : 1)
