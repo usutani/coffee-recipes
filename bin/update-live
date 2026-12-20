@@ -14,7 +14,7 @@ require "time"
 LIVE_DIR = ENV.fetch("LIVE_DIR", File.join(Dir.home, "Work/coffee-recipes-live"))
 DATA_DIR = File.join(Dir.home, ".local/share/coffee-recipes")
 DATABASE_PATH = ENV.fetch("DATABASE_PATH", File.join(DATA_DIR, "production.sqlite3"))
-BACKUP_DIR = File.join(DATA_DIR, "backups")
+BACKUP_DIR = File.join(File.dirname(DATABASE_PATH), "backups")
 BACKUPS_TO_KEEP = 10
 SERVICE = "coffee-recipes"
 PORT = ENV.fetch("LIVE_PORT", "3001")
@@ -43,6 +43,7 @@ end
 
 abort "Error: #{LIVE_DIR} is not a git worktree" unless File.exist?(File.join(LIVE_DIR, ".git"))
 abort "Error: #{DATABASE_PATH} not found" unless File.exist?(DATABASE_PATH)
+abort "Error: #{LIVE_DIR}/config/master.key not found. Copy it from the development folder." unless File.exist?(File.join(LIVE_DIR, "config/master.key"))
 
 unless capture("git", "status", "--porcelain").empty?
   abort "Error: #{LIVE_DIR} has local changes. Commit them in the development folder instead."
