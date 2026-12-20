@@ -104,6 +104,7 @@ Environment=PORT=3001
 Environment=DATABASE_PATH=%h/.local/share/coffee-recipes/production.sqlite3
 ExecStart=/usr/bin/mise exec -- bin/dev --tailscale -b 127.0.0.1
 Restart=on-failure
+SuccessExitStatus=143
 RestartSec=10
 
 [Install]
@@ -111,6 +112,8 @@ WantedBy=default.target
 ```
 
 本番モードの Puma は既定で `0.0.0.0` で待ち受けるため、`-b 127.0.0.1` で tailnet 経由のみに絞っています。
+`systemctl --user stop` や `restart` で止めると、`bin/dev` は 143（128 + SIGTERM）で終了します。
+`SuccessExitStatus=143` は、これを失敗ではなく正常な停止として扱わせるための指定です。
 worktree には `config/master.key` をコピーしておきます。
 
 master にコミットした変更を普段使いに反映するには、開発用フォルダで次を実行します。
