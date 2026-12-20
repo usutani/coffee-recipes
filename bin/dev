@@ -144,4 +144,6 @@ ENV["RAILS_DEVELOPMENT_HOSTS"] = [ENV["RAILS_DEVELOPMENT_HOSTS"], dns_name].comp
 
 server_pid = Process.spawn(Dev.rails_server, "server", *ARGV)
 _, server_status = Process.wait2(server_pid)
+# シグナルで終わったときは 128 + シグナル番号で終了する（systemd が停止と失敗を区別できるように）
+exit(128 + server_status.termsig) if server_status.signaled?
 exit(server_status.success? ? 0 : 1)
