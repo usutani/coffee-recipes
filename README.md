@@ -81,12 +81,13 @@ LAN から直接 `http://<開発PCのIPアドレス>:3000` で参照したい場
 ## 普段使い用の環境（本番モード）
 
 開発中のコードやデータが普段使いに影響しないよう、普段使い用は別の worktree を
-本番モードで常駐させています。
+本番モードで常駐させています。更新、tailnet への公開、バックアップは
+[genkan](https://github.com/usutani/genkan) で行います。
 
 - worktree: `~/Work/coffee-recipes-live`（`git worktree add --detach ~/Work/coffee-recipes-live master`）
 - DB: `~/.local/share/coffee-recipes/production.sqlite3`（`DATABASE_PATH` で指定。worktree を作り直しても残る）
 - サービス: systemd のユーザーサービス `coffee-recipes`（ログイン時に起動）
-- URL: `https://<マシン名>.<tailnet>.ts.net:43001/`（ポート 3001 を `bin/dev --tailscale` で公開）
+- URL: `https://<マシン名>.<tailnet>.ts.net:43001/`（ポート 3001 を genkan が公開）
 
 `~/.config/systemd/user/coffee-recipes.service`:
 
@@ -102,7 +103,7 @@ WorkingDirectory=%h/Work/coffee-recipes-live
 Environment=RAILS_ENV=production
 Environment=PORT=3001
 Environment=DATABASE_PATH=%h/.local/share/coffee-recipes/production.sqlite3
-ExecStart=/usr/bin/mise exec -- bin/dev --tailscale -b 127.0.0.1
+ExecStart=/usr/bin/mise exec -- bin/dev -b 127.0.0.1
 Restart=on-failure
 SuccessExitStatus=143
 RestartSec=10
@@ -112,23 +113,18 @@ WantedBy=default.target
 ```
 
 本番モードの Puma は既定で `0.0.0.0` で待ち受けるため、`-b 127.0.0.1` で tailnet 経由のみに絞っています。
-`systemctl --user stop` や `restart` で止めると、`bin/dev` は 143（128 + SIGTERM）で終了します。
-`SuccessExitStatus=143` は、これを失敗ではなく正常な停止として扱わせるための指定です。
 worktree には `config/master.key` をコピーしておきます。
 
-master にコミットした変更を普段使いに反映するには、開発用フォルダで次を実行します。
-DB のバックアップ（`~/.local/share/coffee-recipes/backups/`、最新10件）、master への切り替え、
-マイグレーション、シードの投入、アセットのビルド、サービスの再起動と起動確認までを行います。
+master にコミットした変更を普段使いに反映するには、genkan の「管理」で Coffee Recipes の「更新」を押します。
+DB のバックアップ（`~/.local/share/coffee-recipes/backups/`）、master への切り替え、アセットのビルド、
+マイグレーション、シードの投入、サービスの再起動と起動確認までを行います。
+シードを投入するために、genkan の「設定」で「更新のたびにシードを投入する」を選んでおきます。
 
 レシピは開発サーバーで登録・編集し、`db/seeds.rb` に反映してコミットします（シードを正とする）。
 シードは毎回投入され、同名のレシピは上書きされます（最終使用日時は残ります）。
 シードから消したレシピや名前を変えたレシピの旧名は本番に残るので、必要なら手動で削除します。
 
-```bash
-bin/update-live
-```
-
-状態とログは `systemctl --user status coffee-recipes`、`journalctl --user -u coffee-recipes -f` で確認します。
+状態とログは `systemctl --user status coffee-recipes`、`journalctl --user -u coffee-recipes -f` で確認します（genkan の「ログ」でも見られます）。
 
 ## テスト
 
