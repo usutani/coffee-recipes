@@ -33,6 +33,9 @@ export default class extends Controller {
     const destroyField = row.querySelector("input[name$='[_destroy]']")
     if (destroyField) destroyField.value = "1"
 
+    // 隠した欄に不正な値が残っていると、ブラウザの検証が理由を示さずに送信を止める。
+    row.querySelectorAll("input:not([type='hidden'])").forEach((input) => { input.disabled = true })
+
     row.classList.add("pour-row--destroyed")
     row.hidden = true
     this.renumber()

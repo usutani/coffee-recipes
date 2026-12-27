@@ -152,6 +152,86 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     assert_includes recipe.pours.map(&:time_seconds), 40
   end
 
+  test "keeps the input when the pours were replaced after opening the edit form" do
+    recipe = recipes(:standard)
+    params = edit_form_params(recipe, notes: "書きかけのメモ")
+    params[:pours_attributes]["2"][:water_grams] = "320"
+    replace_pours(recipe)
+
+    patch recipe_path(recipe), params: { recipe: params }
+
+    assert_response :unprocessable_entity
+    assert_select ".form-errors__list li", text: /お湯の投入が変更されました/
+    assert_select "textarea[name='recipe[notes]']", text: "書きかけのメモ"
+    assert_equal "40gで蒸らし、30秒後から65gずつ注ぎます。", recipe.reload.notes
+
+    # 表示された内容のまま保存し直すと、入力した投入だけが残る。
+    patch recipe_path(recipe), params: { recipe: rendered_form_params }
+
+    assert_redirected_to recipes_path
+    recipe.reload
+    assert_equal "書きかけのメモ", recipe.notes
+    assert_equal [ [ 0, 40 ], [ 30, 105 ], [ 90, 320 ] ], recipe.pours.map { |pour| [ pour.time_seconds, pour.water_grams ] }
+    assert_equal 320, recipe.water_grams
+  end
+
+  test "keeps the order on screen when the pours were replaced after opening the edit form" do
+    recipe = recipes(:standard)
+    params = edit_form_params(recipe)
+    params[:pours_attributes]["3"] = { minutes: "1", seconds: "30", water_grams: "320", _destroy: "false" }
+    replace_pours(recipe)
+
+    patch recipe_path(recipe), params: { recipe: params }
+    assert_select "[data-nested-form-target='lastPourTotal']", text: "320g"
+
+    patch recipe_path(recipe), params: { recipe: rendered_form_params }
+
+    assert_redirected_to recipes_path
+    assert_equal [ 40, 105, 300, 320 ], recipe.pours.reload.map(&:water_grams)
+    assert_equal 320, recipe.reload.water_grams
+  end
+
+  test "keeps the order on screen when only some pours were removed elsewhere" do
+    recipe = recipes(:standard)
+    recipe.pours.create!(time_seconds: 90, water_grams: 320)
+    params = edit_form_params(recipe.reload)
+    pours(:standard_final).destroy!
+
+    patch recipe_path(recipe), params: { recipe: params }
+    patch recipe_path(recipe), params: { recipe: rendered_form_params }
+
+    assert_redirected_to recipes_path
+    assert_equal [ 40, 105, 300, 320 ], recipe.pours.reload.map(&:water_grams)
+    assert_equal 320, recipe.reload.water_grams
+  end
+
+  test "keeps a blanked pour on screen when the pours were replaced" do
+    recipe = recipes(:standard)
+    params = edit_form_params(recipe)
+    params[:pours_attributes]["1"].merge!(minutes: "", seconds: "", water_grams: "")
+    replace_pours(recipe)
+
+    patch recipe_path(recipe), params: { recipe: params }
+
+    assert_response :unprocessable_entity
+    assert_select ".pour-editor__rows .pour-row:not(.pour-row--destroyed)", count: 3
+  end
+
+  test "drops a pour that was removed both in the form and elsewhere" do
+    recipe = recipes(:standard)
+    params = edit_form_params(recipe)
+    params[:pours_attributes]["1"][:_destroy] = "1"
+    pours(:standard_second).destroy!
+
+    patch recipe_path(recipe), params: { recipe: params }
+    assert_response :unprocessable_entity
+
+    patch recipe_path(recipe), params: { recipe: rendered_form_params }
+
+    assert_redirected_to recipes_path
+    assert_equal [ 0, 90 ], recipe.pours.reload.map(&:time_seconds)
+  end
+
   test "destroys a recipe and its pours" do
     recipe = recipes(:standard)
     pour_count = recipe.pours.count
@@ -220,6 +300,33 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def edit_form_params(recipe, **overrides)
+    pours_attributes = recipe.pours.each_with_index.to_h do |pour, index|
+      [ index.to_s, { id: pour.id, minutes: pour.minutes, seconds: pour.seconds, water_grams: pour.water_grams, _destroy: "false" } ]
+    end
+
+    { name: recipe.name, coffee_grams: recipe.coffee_grams, notes: recipe.notes, pours_attributes: }.merge(overrides)
+  end
+
+  # シードの再投入と同じく、同じ内容の投入を新しい ID で作り直す。
+  def replace_pours(recipe)
+    rows = recipe.pours.map { |pour| pour.slice(:time_seconds, :water_grams) }
+    recipe.pours.destroy_all
+    recipe.pours.create!(rows)
+  end
+
+  # 画面に表示されたフォームの値を、ブラウザが送るとおりに集める。
+  def rendered_form_params
+    form = css_select("form.recipe-form").first
+    form.css("template").each(&:remove)
+    pairs = form.css("input[name^='recipe'], textarea[name^='recipe']").map do |field|
+      value = field.name == "textarea" ? field.text.delete_prefix("\n") : field["value"].to_s
+      [ field["name"], value ]
+    end
+
+    Rack::Utils.parse_nested_query(URI.encode_www_form(pairs)).fetch("recipe")
+  end
 
   def create_recipe(name, created_at: Time.current)
     Recipe.create!(

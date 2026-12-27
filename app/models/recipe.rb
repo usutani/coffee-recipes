@@ -38,6 +38,23 @@ class Recipe < ApplicationRecord
     final_pour&.effective_time_seconds || 0
   end
 
+  # 編集画面を開いた後にほかの操作で削除された投入が、フォームの内容に含まれているか。
+  def stale_pours?(rows)
+    rows.any? { |row| row["id"].present? && pour_ids.exclude?(row["id"].to_i) }
+  end
+
+  # 投入をフォームの内容で置き換える（保存はしない）。同じ時刻の投入は並び順で最終投入が
+  # 決まるため、残っている投入も含めてすべて作り直し、画面の順番を保つ。
+  def replace_pours_with(rows)
+    pours.each(&:mark_for_destruction)
+
+    rows.each do |row|
+      next if ActiveModel::Type::Boolean.new.cast(row["_destroy"])
+
+      pours.build(row.except("id", "_destroy"))
+    end
+  end
+
   private
 
   def active_pours
