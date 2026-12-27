@@ -14,6 +14,9 @@ class Recipe < ApplicationRecord
   # お湯の総量は入力させず、最終投入の累計から自動計算する。
   before_validation :set_water_grams_from_final_pour
 
+  # ブラウザは改行を1文字と数えるが、送信時は CRLF の2文字にする。文字数の上限を画面とそろえる。
+  normalizes :notes, with: ->(notes) { notes.gsub("\r\n", "\n") }
+
   validates :name, presence: true, length: { maximum: 80 }
   validates :coffee_grams, presence: true,
     numericality: { greater_than: 0, less_than_or_equal_to: 1_000 }
