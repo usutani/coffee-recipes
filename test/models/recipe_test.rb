@@ -190,6 +190,21 @@ class RecipeTest < ActiveSupport::TestCase
     assert_equal 105.0, recipe.water_grams
   end
 
+  test "uses a new pour added at the same time as the existing final pour" do
+    recipe = recipes(:standard)
+
+    recipe.update!(
+      pours_attributes: {
+        "0" => { minutes: "1", seconds: "30", water_grams: "350" },
+        "1" => { minutes: "1", seconds: "30", water_grams: "400" }
+      }
+    )
+
+    recipe.reload
+    assert_equal 400.0, recipe.water_grams
+    assert_equal recipe.pours.last, recipe.final_pour
+  end
+
   test "recalculates the total water when the final pour is destroyed" do
     recipe = recipes(:standard)
     final_pour = pours(:standard_final)

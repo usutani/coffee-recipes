@@ -27,7 +27,11 @@ class Recipe < ApplicationRecord
   end
 
   def final_pour
-    active_pours.sort_by { |pour| [ pour.effective_time_seconds, pour.id.to_i ] }.last
+    # 同じ時刻なら、保存後の並び（id 順）で後ろになる投入を選ぶ。
+    # 未保存の投入はまだ id がないため、既存の投入より後ろ、入力順とみなす。
+    active_pours.each_with_index.max_by { |pour, index|
+      [ pour.effective_time_seconds, pour.id || Float::INFINITY, index ]
+    }&.first
   end
 
   def last_pour_time_seconds
