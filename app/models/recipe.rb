@@ -38,6 +38,21 @@ class Recipe < ApplicationRecord
     final_pour&.effective_time_seconds || 0
   end
 
+  # 編集画面を開いた後にほかの操作で削除された投入が、フォームの内容に含まれているか。
+  def stale_pours?(rows)
+    rows.any? { |row| row["id"].present? && pour_ids.exclude?(row["id"].to_i) }
+  end
+
+  # 投入をフォームの内容で置き換える（保存はしない）。削除済みの投入は新しい行として扱い、
+  # フォームにない投入は削除する。そのまま保存し直せば、入力した内容だけが残る。
+  def replace_pours_with(rows)
+    kept, stale = rows.partition { |row| row["id"].blank? || pour_ids.include?(row["id"].to_i) }
+    recreated = stale.reject { |row| ActiveModel::Type::Boolean.new.cast(row["_destroy"]) }.map { |row| row.except("id") }
+    missing = pour_ids - rows.map { |row| row["id"].to_i }
+
+    self.pours_attributes = kept + recreated + missing.map { |id| { "id" => id, "_destroy" => "1" } }
+  end
+
   private
 
   def active_pours
