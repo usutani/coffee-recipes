@@ -175,6 +175,48 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     assert_equal 320, recipe.water_grams
   end
 
+  test "keeps the order on screen when the pours were replaced after opening the edit form" do
+    recipe = recipes(:standard)
+    params = edit_form_params(recipe)
+    params[:pours_attributes]["3"] = { minutes: "1", seconds: "30", water_grams: "320", _destroy: "false" }
+    replace_pours(recipe)
+
+    patch recipe_path(recipe), params: { recipe: params }
+    assert_select "[data-nested-form-target='lastPourTotal']", text: "320g"
+
+    patch recipe_path(recipe), params: { recipe: rendered_form_params }
+
+    assert_redirected_to recipes_path
+    assert_equal [ 40, 105, 300, 320 ], recipe.pours.reload.map(&:water_grams)
+    assert_equal 320, recipe.reload.water_grams
+  end
+
+  test "keeps the order on screen when only some pours were removed elsewhere" do
+    recipe = recipes(:standard)
+    recipe.pours.create!(time_seconds: 90, water_grams: 320)
+    params = edit_form_params(recipe.reload)
+    pours(:standard_final).destroy!
+
+    patch recipe_path(recipe), params: { recipe: params }
+    patch recipe_path(recipe), params: { recipe: rendered_form_params }
+
+    assert_redirected_to recipes_path
+    assert_equal [ 40, 105, 300, 320 ], recipe.pours.reload.map(&:water_grams)
+    assert_equal 320, recipe.reload.water_grams
+  end
+
+  test "keeps a blanked pour on screen when the pours were replaced" do
+    recipe = recipes(:standard)
+    params = edit_form_params(recipe)
+    params[:pours_attributes]["1"].merge!(minutes: "", seconds: "", water_grams: "")
+    replace_pours(recipe)
+
+    patch recipe_path(recipe), params: { recipe: params }
+
+    assert_response :unprocessable_entity
+    assert_select ".pour-editor__rows .pour-row:not(.pour-row--destroyed)", count: 3
+  end
+
   test "drops a pour that was removed both in the form and elsewhere" do
     recipe = recipes(:standard)
     params = edit_form_params(recipe)

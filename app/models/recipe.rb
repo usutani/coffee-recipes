@@ -43,14 +43,16 @@ class Recipe < ApplicationRecord
     rows.any? { |row| row["id"].present? && pour_ids.exclude?(row["id"].to_i) }
   end
 
-  # 投入をフォームの内容で置き換える（保存はしない）。削除済みの投入は新しい行として扱い、
-  # フォームにない投入は削除する。そのまま保存し直せば、入力した内容だけが残る。
+  # 投入をフォームの内容で置き換える（保存はしない）。同じ時刻の投入は並び順で最終投入が
+  # 決まるため、残っている投入も含めてすべて作り直し、画面の順番を保つ。
   def replace_pours_with(rows)
-    kept, stale = rows.partition { |row| row["id"].blank? || pour_ids.include?(row["id"].to_i) }
-    recreated = stale.reject { |row| ActiveModel::Type::Boolean.new.cast(row["_destroy"]) }.map { |row| row.except("id") }
-    missing = pour_ids - rows.map { |row| row["id"].to_i }
+    pours.each(&:mark_for_destruction)
 
-    self.pours_attributes = kept + recreated + missing.map { |id| { "id" => id, "_destroy" => "1" } }
+    rows.each do |row|
+      next if ActiveModel::Type::Boolean.new.cast(row["_destroy"])
+
+      pours.build(row.except("id", "_destroy"))
+    end
   end
 
   private
