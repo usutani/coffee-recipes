@@ -135,6 +135,7 @@ DB のバックアップ（`~/.local/share/coffee-recipes/backups/`）、master 
 
 ```bash
 bin/rails test
+bin/rails test:system   # Chrome または Chromium が必要
 bin/rubocop
 ```
 

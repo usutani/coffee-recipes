@@ -15,7 +15,6 @@ export default class extends Controller {
     this.elapsed = 0
     this.startedAt = null
     this.gaugeLength = parseFloat(this.progressTarget.getAttribute("stroke-dasharray"))
-    this.defaultStatus = this.statusTextTarget.textContent.trim()
 
     this.reset()
   }
@@ -99,7 +98,7 @@ export default class extends Controller {
     this.clearSchedule()
     this.statusNoteTarget.hidden = true
     this.statusTextTarget.textContent = this.durationValue > 0
-      ? this.defaultStatus
+      ? "開始を押すとスタートします"
       : "すべての投入が0秒です"
   }
 

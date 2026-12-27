@@ -21,13 +21,16 @@ recipes = [
 ]
 
 recipes.each do |attributes|
-  recipe = Recipe.find_or_initialize_by(name: attributes[:name])
-  recipe.assign_attributes(attributes.slice(:coffee_grams, :notes))
-  recipe.pours.destroy_all if recipe.persisted?
-  attributes[:pours].each do |time_seconds, water_grams|
-    recipe.pours.build(time_seconds: time_seconds, water_grams: water_grams)
+  # 保存に失敗したとき、削除した投入も元に戻す。
+  Recipe.transaction do
+    recipe = Recipe.find_or_initialize_by(name: attributes[:name])
+    recipe.assign_attributes(attributes.slice(:coffee_grams, :notes))
+    recipe.pours.destroy_all if recipe.persisted?
+    attributes[:pours].each do |time_seconds, water_grams|
+      recipe.pours.build(time_seconds: time_seconds, water_grams: water_grams)
+    end
+    recipe.save!
   end
-  recipe.save!
 end
 
 puts "Seeded #{Recipe.count} recipes / #{Pour.count} pours."
