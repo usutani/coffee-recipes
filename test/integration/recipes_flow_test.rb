@@ -123,7 +123,8 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select ".pour-row__error", minimum: 1
-    assert_select ".form-errors"
+    assert_select ".form-errors__list li", text: "お湯の量を入力してください"
+    assert_select ".form-errors", text: /Pours/, count: 0
   end
 
   test "updates a recipe and its pours" do

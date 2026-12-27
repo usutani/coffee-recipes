@@ -160,6 +160,36 @@ class RecipeTest < ActiveSupport::TestCase
     assert_equal 120, recipe.final_pour.effective_time_seconds
   end
 
+  test "saves a pour when only its time is changed" do
+    recipe = recipes(:standard)
+    second_pour = pours(:standard_second)
+
+    recipe.update!(
+      pours_attributes: {
+        "0" => { id: second_pour.id, minutes: "0", seconds: "45", water_grams: "105.0" }
+      }
+    )
+
+    assert_equal 45, second_pour.reload.time_seconds
+    assert_equal 300.0, recipe.reload.water_grams
+  end
+
+  test "keeps the total water in step when only the time moves a pour to the end" do
+    recipe = recipes(:standard)
+    second_pour = pours(:standard_second)
+
+    recipe.update!(
+      pours_attributes: {
+        "0" => { id: second_pour.id, minutes: "3", seconds: "0", water_grams: "105.0" }
+      }
+    )
+
+    recipe.reload
+    assert_equal 180, second_pour.reload.time_seconds
+    assert_equal second_pour, recipe.final_pour
+    assert_equal 105.0, recipe.water_grams
+  end
+
   test "recalculates the total water when the final pour is destroyed" do
     recipe = recipes(:standard)
     final_pour = pours(:standard_final)

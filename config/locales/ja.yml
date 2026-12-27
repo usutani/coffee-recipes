@@ -10,6 +10,10 @@ ja:
         water_grams: お湯の量
         notes: 備考
         pours: お湯の投入
+      # 親のフォームに集約されるエラー（pours.water_grams など）の項目名
+      recipe/pours:
+        time_seconds: 経過時間
+        water_grams: お湯の量
       pour:
         time_seconds: 経過時間
         water_grams: お湯の量
