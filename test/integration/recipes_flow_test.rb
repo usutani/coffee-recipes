@@ -83,6 +83,22 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     assert_equal 300.0, recipe.water_grams
   end
 
+  test "accepts notes within the limit when the browser sends line breaks as CRLF" do
+    notes = Array.new(20, "あ" * 99).join("\n")
+
+    post recipes_path, params: {
+      recipe: {
+        name: "改行の多い備考",
+        coffee_grams: "12",
+        notes: notes.gsub("\n", "\r\n"),
+        pours_attributes: { "0" => { minutes: "0", seconds: "0", water_grams: "40" } }
+      }
+    }
+
+    assert_redirected_to recipes_path
+    assert_equal notes, Recipe.find_by!(name: "改行の多い備考").notes
+  end
+
   test "shows the automatically calculated total water on the edit form" do
     get edit_recipe_path(recipes(:standard))
 
