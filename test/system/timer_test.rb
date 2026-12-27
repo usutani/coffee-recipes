@@ -13,4 +13,19 @@ class TimerTest < ApplicationSystemTestCase
     assert_button "開始"
     assert_selector ".timer__status", text: "開始を押すとスタートします"
   end
+
+  test "shows the latest use on the list after going back from a started timer" do
+    recipe = recipes(:standard)
+    recipe.pours.first.update!(time_seconds: 1)
+
+    visit recipes_path
+    assert_selector ".recipe-card__meta", text: "未使用"
+    click_link recipe.name
+    click_button "開始"
+    assert_selector ".timer__status", text: "1投目 40g を投入", wait: 10
+    page.go_back
+
+    assert_selector "h1", text: "レシピ一覧"
+    assert_selector ".recipe-card__meta", text: "たった今使用"
+  end
 end
