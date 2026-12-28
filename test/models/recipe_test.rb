@@ -205,6 +205,22 @@ class RecipeTest < ActiveSupport::TestCase
     assert_equal recipe.pours.last, recipe.final_pour
   end
 
+  test "uses the largest total among pours moved to the same time" do
+    recipe = recipes(:standard)
+    added_later = recipe.pours.create!(time_seconds: 60, water_grams: 200)
+
+    recipe.reload.update!(
+      pours_attributes: {
+        "0" => { id: added_later.id, minutes: "1", seconds: "30", water_grams: "200" }
+      }
+    )
+
+    recipe.reload
+    assert_equal 300.0, recipe.water_grams
+    assert_equal [ 40, 105, 200, 300 ], recipe.pours.map(&:water_grams)
+    assert_equal recipe.pours.last, recipe.final_pour
+  end
+
   test "recalculates the total water when the final pour is destroyed" do
     recipe = recipes(:standard)
     final_pour = pours(:standard_final)

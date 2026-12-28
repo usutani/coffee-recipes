@@ -28,6 +28,19 @@ class RecipeFormTest < ApplicationSystemTestCase
     assert_equal [ 0, 30 ], recipe.pours.reload.map(&:time_seconds)
   end
 
+  test "saves the total water shown on screen when an existing pour moves to the final time" do
+    recipe = recipes(:standard)
+    recipe.pours.create!(time_seconds: 60, water_grams: 200)
+
+    visit edit_recipe_path(recipe)
+    fill_in_pour all(".pour-row")[2], seconds: "30", water: "200"
+    assert_selector "output", text: "300g"
+    click_button "変更を保存"
+
+    assert_text "レシピを更新しました。"
+    assert_equal 300, recipe.reload.water_grams
+  end
+
   private
 
   def fill_in_pour(row, seconds:, water:)
