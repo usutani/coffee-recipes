@@ -53,7 +53,8 @@ export default class extends Controller {
       const water = this.readNumber(row.querySelector("input[name$='[water_grams]']"))
       const time = (minutes ?? 0) * 60 + (seconds ?? 0)
 
-      if (!finalPour || time >= finalPour.time) {
+      // Recipe#final_pour と同じ規則で選び、画面の総量と保存される総量をそろえる。
+      if (!finalPour || time > finalPour.time || (time === finalPour.time && water >= finalPour.water)) {
         finalPour = { time, water }
       }
     })
