@@ -44,10 +44,10 @@
     <main class="main">
       <div class="container">
         <% if notice.present? %>
-          <div class="flash flash--notice" role="status"><%= notice %></div>
+          <div class="flash flash--notice" role="status" data-turbo-temporary><%= notice %></div>
         <% end %>
         <% if alert.present? %>
-          <div class="flash flash--alert" role="alert"><%= alert %></div>
+          <div class="flash flash--alert" role="alert" data-turbo-temporary><%= alert %></div>
         <% end %>
 
         <%= yield %>

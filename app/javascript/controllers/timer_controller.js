@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
 
 // 円形タイマー。最終投入時刻を一周分として経過を表示し、
 // 1つのボタンで開始とリセットを切り替える。
@@ -146,6 +147,7 @@ export default class extends Controller {
   }
 
   // カウントダウンを抜けて実際に淹れ始めた時点で、最終使用日時を記録する。
+  // 「戻る」で開く一覧に古い使用日時が残らないよう、記録できたら Turbo のキャッシュを消す。
   // 記録に失敗してもタイマーの動作は妨げない。
   markBrewed() {
     if (this.brewMarked || !this.brewUrlValue) return
@@ -159,6 +161,8 @@ export default class extends Controller {
         "X-CSRF-Token": this.csrfToken(),
         "Accept": "text/plain"
       }
+    }).then((response) => {
+      if (response.ok) Turbo.cache.clear()
     }).catch(() => {})
   }
 
